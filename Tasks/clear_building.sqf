@@ -27,9 +27,13 @@ private _foundBlds = if (count _bldHuge >= _buildCount) then { _bldHuge } else {
 
 // Sill nothing? Use nearest building.
 if (count _foundBlds == 0) then { 
-	_targetArr pushBack (nearestBuilding _tskCentre);
+	private _nearest = nearestBuilding _tskCentre;
+
+    if (!isNull _nearest) then {
+        _targetArr pushBack _nearest;
+    };
 } else {
-	for "_i" from 0 to _buildCount do {
+	for "_i" from 1 to _buildCount do {
 		if (count _foundBlds < 1) exitWith {};
 		
 		private _bld = selectRandom _foundBlds;
@@ -55,13 +59,13 @@ private _tskActivation = [];
 	_childTrigger setTriggerActivation [format["%1",_enemySide], "NOT PRESENT", false];
 	_childTrigger setTriggerArea [_max, _max, 0, true];
 	_childTrigger setTriggerTimeout [10, 10, 10, true];
-	_childTrigger setTriggerStatements [  format["count thisList <= %1", (count (_x buildingPos -1) min 2)], 
+	_childTrigger setTriggerStatements [  "this", 
 										format["['ZMM_%1_SUB_%2', 'Succeeded', true] spawn BIS_fnc_taskSetState; deleteMarker '%3';", _zoneID, _forEachIndex, _mrkr],
 										"" ];
 										
 	missionNamespace setVariable [format["ZMM_%1_TR_%2", _zoneID, _forEachIndex], _childTrigger, true];
 
-	[_zoneID, ((count (_x buildingPos -1)) / 2) max (4 + random 4), _x] call zmm_fnc_areaGarrison; // Fill with some units.
+	[_zoneID, 10, _x, false] call zmm_fnc_areaGarrison; // Fill with some units.
 } forEach _targetArr;
 
 if (_tskActivation isEqualTo []) exitWith {

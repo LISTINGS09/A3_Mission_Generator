@@ -1,6 +1,6 @@
 // Start ZMM by running:
 // [] execVM "scripts\ZMM\zmm_init.sqf";
-ZMM_Version = 4.8;
+ZMM_Version = 4.81;
 ZMM_FolderLocation = "scripts\ZMM"; // No '\' at end!
 ZMM_Debug = !isMultiplayer || (missionNamespace getVariable ["f_param_debugMode",0] == 1);
 // ZZM_Template = "vanilla"; // Force Template
@@ -24,11 +24,12 @@ if (isNil "ZZM_IED") then { ZZM_IED = missionNamespace getVariable ["f_param_ZMM
 if (isNil "ZZM_QRF") then { ZZM_QRF = missionNamespace getVariable ["f_param_ZMMQRF", 1] };
 if (isNil "ZZM_ZAU") then { ZZM_ZAU = missionNamespace getVariable ["f_param_ZZM_ZAU", 1] };
 if (isNil "ZZM_Template") then {
-	if ("rhs_main" in activatedAddons) exitWith { ZZM_Template = "RHS" };
-	if ("gm_core" in activatedAddons) exitWith { ZZM_Template = "GM" };
-	if ("ww2_spe_core_c_data_c" in activatedAddons) exitWith { ZZM_Template = "SPE" };
-	if ("vn_data_f" in activatedAddons) exitWith { ZZM_Template = "VN" };
-	if ("data_f_lxws" in activatedAddons && toLower worldName in ["sefrouramal"]) exitWith { ZZM_Template = "WS" };
+	if (isClass(configfile >> "CfgPatches" >> "cup_core")) exitWith { ZZM_Template = "CUP" };
+	if (isClass(configfile >> "CfgPatches" >> "rhs_main")) exitWith { ZZM_Template = "RHS" };
+	if (isClass(configfile >> "CfgPatches" >> "gm_core")) exitWith { ZZM_Template = "GM" };
+	if (isClass(configfile >> "CfgPatches" >> "ww2_spe_core_c_data_c")) exitWith { ZZM_Template = "SPE" };
+	if (isClass(configfile >> "CfgPatches" >> "vn_data_f")) exitWith { ZZM_Template = "VN" };
+	if (isClass(configfile >> "CfgPatches" >> "data_f_lxws") && toLower worldName in ["sefrouramal"]) exitWith { ZZM_Template = "WS" };
 };
 
 // Register Tasks
@@ -42,7 +43,7 @@ ZMM_tasks = [
 	,["Denial", "Destroy Target", "One or more specific buildings must be destroyed", "\A3\ui_f\data\igui\cfg\simpleTasks\types\destroy_ca.paa", "Anywhere", "destroy_target.sqf"]
 	,["Denial", "Eliminate Group", "Track down and eliminate a group of infantry", "\A3\ui_f\data\igui\cfg\simpleTasks\types\destroy_ca.paa", "Anywhere", "kill_group.sqf"]
 	,["Intel", "Intel Transfer (UAV)", "Transfer data from a UAV", "\A3\ui_f\data\igui\cfg\simpleTasks\types\intel_ca.paa", "Anywhere", "intel_transfer_uav.sqf"]
-	,["Intel", "Intel Transfer (Box)", "Transfer data from a Terminal", "\A3\ui_f\data\igui\cfg\simpleTasks\types\intel_ca.paa", "Anywhere", "intel_transfer_uav.sqf"]
+	,["Intel", "Intel Transfer (Box)", "Transfer data from a Terminal", "\A3\ui_f\data\igui\cfg\simpleTasks\types\intel_ca.paa", "Anywhere", "intel_transfer_terminal.sqf"]
 	,["Intel", "Intel Search", "Track down intelligence left behind by an operative", "\A3\ui_f\data\igui\cfg\simpleTasks\types\intel_ca.paa", "Anywhere", "intel_garbage.sqf"]
 	,["Intel", "Intel Meeting", "Obtain key intel by talking to local informants", "\A3\ui_f\data\igui\cfg\simpleTasks\types\intel_ca.paa", "Anywhere", "intel_talk.sqf"]
 	,["Recovery", "Collect Backpack", "Find and collect one or more special backpacks", "\A3\ui_f\data\igui\cfg\simpleTasks\types\search_ca.paa", "Anywhere", "collect_backpack.sqf"]
@@ -110,13 +111,15 @@ if isServer then {
 
 	// Load Units from Templates
 	switch (toUpper (missionNamespace getVariable ["ZZM_Template","DEFAULT"])) do {
+		case "CUP": { call compileScript [format["%1\zmm_factions_cup.sqf", ZMM_FolderLocation]] };
+		case "RHS": { call compileScript [format["%1\zmm_factions_rhs.sqf", ZMM_FolderLocation]] };
 		case "GM": { call compileScript [format["%1\zmm_factions_gm.sqf", ZMM_FolderLocation]] };
 		case "VN": { call compileScript [format["%1\zmm_factions_sog.sqf", ZMM_FolderLocation]] };
 		case "WS": { call compileScript [format["%1\zmm_factions_sahara.sqf", ZMM_FolderLocation]] };
 		case "SPE": { call compileScript [format["%1\zmm_factions_spe.sqf", ZMM_FolderLocation]] };
-		case "RHS": { call compileScript [format["%1\zmm_factions_rhs.sqf", ZMM_FolderLocation]] };
 		default { call compileScript [format["%1\zmm_factions_vanilla.sqf", ZMM_FolderLocation]] };		
 	};
+	
 	// Broadcast Factions loaded from above
 	{ missionNamespace setVariable [format["ZMM_%1_FactionName", _x], missionNamespace getVariable [format["ZMM_%1_FactionName", _x], "Unknown"], true] } forEach [WEST, EAST, INDEPENDENT];
 	

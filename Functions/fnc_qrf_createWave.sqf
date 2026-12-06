@@ -10,14 +10,28 @@ params [
 ];
 
 private _waveInfo = [];
-private _players = (if isMultiplayer then { (count (allPlayers select { alive _x })) } else { 8 }) max 4;
-private _gunners = (
-	count (allPlayers select {
-		alive _x &&
-		vehicle _x != _x &&
-		_x == gunner vehicle _x
-	})
-) min 4;
+private _players = (if (isMultiplayer) then {
+    count (allPlayers select { alive _x })
+} else {
+    8
+}) max 4;
+
+private _gunners = 0;
+
+{
+    if (
+        alive _x &&
+        vehicle _x != _x &&
+        _x == gunner (vehicle _x)
+    ) then {
+        _gunners = _gunners + (
+            if ((vehicle _x) isKindOf "Air") then { 1 } else { 0.5 }
+        );
+    };
+} forEach allPlayers;
+
+_gunners = _gunners min 4;
+
 private _effectivePlayers = (_players * (1 + _gunners * 0.25)) * (0.75 + _difficulty * 0.25);
 
 ["INFO", format["W%1 - qrf_createWave - PLRS:%2 EFCT:%3 - LAND:%4 ROAD:%5 SEA:%6 AIR:%7", _wave, _players, _effectivePlayers, _hasLand, _hasRoad, _hasSea, _hasAir]] call zmm_fnc_misc_logMsg;
@@ -32,7 +46,7 @@ private _vehStatic = missionNamespace getVariable [format["ZMM_%1_Static",_side]
 private _vehAirTransport =  missionNamespace getVariable [format["ZMM_%1_Air",_side],[]];
 private _vehAirPlane = missionNamespace getVariable [format["ZMM_%1_CasP",_side], missionNamespace getVariable [format["ZMM_%1_Cas",_side],[]]];
 private _vehAirHeli = missionNamespace getVariable [format["ZMM_%1_CasH",_side], missionNamespace getVariable [format["ZMM_%1_Cas",_side],[]]];
-private _vehBoat = missionNamespace getVariable [format["ZMM_%1_Boat",_side],[]];
+private _vehBoat = missionNamespace getVariable [format["ZMM_%1_Boat",_side],["I_C_Boat_Transport_02_F"]];
 private _vehAirCas = _vehAirHeli + _vehAirPlane;
 
 // Unit Counts
@@ -53,11 +67,41 @@ private _unitCount = (
 	) max 3 min 6;
 
 // Group Counts
-private _infantryFactor = switch (true) do { case (_wave < 3): { 0.75 }; case (_wave < 5): { 1.25 }; default { 2 }; };
-private _infantryGroups = (round((_effectivePlayers / 4) * _infantryFactor * _difficulty)) max 1 min 5;
+
+ // Group Counts
+private _infantryFactor = switch (true) do {
+    case (_wave < 3): { 0.75 };
+    case (_wave < 5): { 1.15 };
+    default { 1.5 };
+};
+
+// Reduce the number of separate infantry groups for larger player counts.
+private _infantryDivisor = switch (true) do {
+    case (_players >= 16): { 7 };
+    case (_players >= 12): { 6 };
+    default { 4 };
+};
+
+// Scale infantry groups using effective player count.
+private _infantryGroups = (
+    round ((_effectivePlayers / _infantryDivisor) * _infantryFactor)
+) max 1 min (
+    if (_players >= 16) then { 3 } else {
+        if (_players >= 12) then { 4 } else { 5 }
+    }
+);
+
 private _lightVehGroups = (floor((_effectivePlayers / 10) * (_wave / 3) * _difficulty)) min 4;
-private _mediumVehGroups = if (_wave >= 3) then { floor((_effectivePlayers / 12) * ((_wave - 2) / 3) * _difficulty) min 3 } else { 0 };
+private _mediumVehGroups = if (_wave >= 3) then { (floor((_effectivePlayers / 12) * ((_wave - 2) / 3) * _difficulty)) max (if (_wave >= 6 && _players >= 8) then { 1 } else { 0 }) min 3 } else { 0 };
 private _heavyVehGroups = if (_wave >= 5) then { floor((_effectivePlayers / 14) * ((_wave - 4) / 4) * _difficulty) min 2 } else { 0 };
+
+ // Reduce infantry groups based on ground vehicles only.
+ // Aircraft do not reduce infantry numbers.
+private _vehicleGroupCount = _lightVehGroups + _mediumVehGroups + _heavyVehGroups;
+private _infantryReduction = floor (_vehicleGroupCount / 3);
+_infantryGroups = ( _infantryGroups - _infantryReduction ) max 2;
+
+
 private _planeVehGroups = 0;
 
 if (_wave >= 3) then {
@@ -75,14 +119,9 @@ if (_wave >= 3) then {
 private _fnc_defaultType = {
 	switch (true) do {
 		case (_hasLand): { [ selectRandom ["house","land"], _unitCount] };
-		case (_hasSea): { [ "sea", selectRandom _vehBoat] };
-		default { 
-			if (count _vehAirTransport > 0) then {
-				[ "air", selectRandom _vehAirTransport]
-			} else {
-				 [ selectRandom ["house","land"], _unitCount]
-			};
-		};
+		case (_hasSea && {count _vehBoat > 0}): { [ "sea", selectRandom _vehBoat] };
+		case (_hasAir && {count _vehAirTransport > 0}): { [ "air", selectRandom _vehAirTransport] };
+		default { [ "land", _unitCount] };
 	};
 };
 
@@ -184,7 +223,7 @@ if (_heavyVehGroups > 0) then {
 	};
 };
 
-if (_planeVehGroups > 0 && {count _vehAirCas > 0}) then {
+if (_planeVehGroups > 0 && {count _vehAirCas > 0} && _hasAir) then {
 	for "_i" from 1 to _planeVehGroups do {
 		_waveInfo pushBack ["cas", selectRandom _vehAirCas];
 		// TODO IF THIS HAS FREE SEATS MAKE IT PARADROP

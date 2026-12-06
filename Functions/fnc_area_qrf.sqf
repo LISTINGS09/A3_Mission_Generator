@@ -109,7 +109,7 @@ if (_delay < 1) then {
 };
 
 // Set MaxWave if incorrect.
-if (_waveMax < 3) then {  _waveMax = 3 };
+_waveMax = _waveMax max 3;
 
 missionNamespace setVariable [format[ "ZMM_%1_QRFTime", _zoneID ], 0];
 
@@ -139,27 +139,27 @@ if (_qrfType > 0) then {
 				// Wave 1
 				[
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 2
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 3
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 4
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 5
 				[
@@ -167,7 +167,7 @@ if (_qrfType > 0) then {
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["house", _unitCount],
-					["house", _unitCount]
+					["land", _unitCount]
 				]
 			];
 		};
@@ -176,34 +176,34 @@ if (_qrfType > 0) then {
 				// Wave 1
 				[
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 2
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 3
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 4
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom (missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]])],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 5
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom (missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]])],
 					["house", _unitCount],
-					["house", _unitCount]
+					["land", _unitCount]
 				]
 			];
 		};
@@ -262,7 +262,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["air","drop"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]])],
 					[selectRandom ["air","drop"], selectRandom ((missionNamespace getVariable [format["ZMM_%1_Air",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_CasH",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				]
 			];
 		};
@@ -271,20 +271,20 @@ if (_qrfType > 0) then {
 				// Wave 1
 				[
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 2
 				[
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 3
 				[
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 4
 				[
@@ -292,7 +292,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				]
 			];
 		};
@@ -301,19 +301,19 @@ if (_qrfType > 0) then {
 				// Wave 1
 				[
 					[selectRandom ["air","drop"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]])],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 2
 				[
 					[selectRandom ["air","drop"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]])],
 					[selectRandom ["air","drop"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]])],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 3
 				[
 					[selectRandom ["air","drop"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]])],
 					[selectRandom ["air","drop"], selectRandom ((missionNamespace getVariable [format["ZMM_%1_Air",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_CasH",_side],[]]))],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 4
 				[
@@ -321,7 +321,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["air"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]])],
 					[selectRandom ["air"], selectRandom ((missionNamespace getVariable [format["ZMM_%1_Air",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_CasH",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				]
 			];
 		};
@@ -330,13 +330,13 @@ if (_qrfType > 0) then {
 				// Wave 1
 				[
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 2
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 3
 				[
@@ -344,28 +344,28 @@ if (_qrfType > 0) then {
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					[selectRandom ["air"], selectRandom (missionNamespace getVariable [format["ZMM_%1_CasH",_side],[]])],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 4
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 5
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]))],
 					["cas", selectRandom (missionNamespace getVariable [format["ZMM_%1_CasP",_side],[]])],
-					["house", _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 6
 				[
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]))],
 					["road", selectRandom (missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]])],
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Heavy",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]))],
-					["house", _unitCount]
+					["land", _unitCount]
 				]
 			];
 		};
@@ -376,7 +376,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["sea"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Boat",_side],[]])],
 					[selectRandom ["sea"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Boat",_side],[]])],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 2
 				[
@@ -384,7 +384,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["sea"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Boat",_side],[]])],
 					[selectRandom ["air","drop"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]])],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 3
 				[
@@ -393,7 +393,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["sea"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Boat",_side],[]])],
 					[selectRandom ["air","drop"], selectRandom (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]])],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				]
 			];
 		};
@@ -405,7 +405,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 2
 				[
@@ -414,7 +414,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 3
 				[
@@ -423,7 +423,7 @@ if (_qrfType > 0) then {
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount]
 				],
 				// Wave 4
 				[
@@ -431,8 +431,8 @@ if (_qrfType > 0) then {
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]))],
 					[selectRandom ["land","house"], _unitCount],
 					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount],
-					[selectRandom ["land","house"], _unitCount]
+					["land", _unitCount],
+					["land", _unitCount]
 				],
 				// Wave 5
 				[
@@ -441,8 +441,8 @@ if (_qrfType > 0) then {
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Heavy",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]))],
 					["house", _unitCount],
 					["house", _unitCount],
-					["house", _unitCount],
-					["house", _unitCount]
+					["land", _unitCount],
+					["land", _unitCount]
 				],
 				// Wave 6
 				[
@@ -451,8 +451,8 @@ if (_qrfType > 0) then {
 					["road", selectRandom ((missionNamespace getVariable [format["ZMM_%1_Heavy",_side],[]]) + (missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]))],
 					["house", _unitCount],
 					["house", _unitCount],
-					["house", _unitCount],
-					["house", _unitCount]
+					["land", _unitCount],
+					["land", _unitCount]
 				]
 			];
 		};
@@ -466,7 +466,7 @@ private _difficulty = if !(isNil "_diff") then { _diff } else { missionNamespace
 // ZMM Stealh Ops support
 if !(isNil "_zoneID") then { _instance = _zoneID } else { ZQR_ZoneID = _instance };
 
-missionNamespace setVariable [format["ZQR_%1_WaveMax", _instance], _waveMax * _difficulty];
+missionNamespace setVariable [format["ZQR_%1_WaveMax", _instance], (_waveMax * _difficulty) max 3];
 
 // Convert passed destination
 switch (typeName _destination) do {
@@ -632,18 +632,20 @@ for [{_wave = 1}, {_wave <= (missionNamespace getVariable [format["ZQR_%1_WaveMa
 			// Dynamically Generated per Wave
 			_waveInfo = [_wave, _side, _hasLand, _hasRoad, _hasSea, _hasAir] call zmm_fnc_qrf_createWave;
 		};
-	} else { 
+	} else {
+		["DEBUG", format["QRF Zone %1 - Selected %1", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), count _waveInfo, _waveInfo]] call zmm_fnc_misc_logMsg;
+	
 		// Hardcoded Varaible for all waves (via ZMM)
 		_waveInfo = _ZMMwaveInfo select ((_wave - 1) min (count _ZMMwaveInfo - 1))
 	};
 	
-	["INFO", format["Zone %1 Wave %2/%3 - Starting %4 Attack Groups: %5", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), count _waveInfo, _waveInfo]] call zmm_fnc_misc_logMsg;
+	["INFO", format["Zone %1 QRF Wave %2/%3 - Starting %4 Attack Groups: %5", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), count _waveInfo, _waveInfo]] call zmm_fnc_misc_logMsg;
 	
 	//["DEBUG", format["Starting Zone %1 - Wave %2/%3 - %4 %5", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), _side, _waveInfo]] call zmm_fnc_misc_logMsg;
 	{
 		_x params ["_location","_object"];
 		
-		["INFO", format["Zone %1 Wave %2/%3 - Spawning %4 (%5)", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), _location, _object]] call zmm_fnc_misc_logMsg;
+		["INFO", format["Zone %1 QRF Wave %2/%3 - Spawning %4 (%5)", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), _location, _object]] call zmm_fnc_misc_logMsg;
 	
 		switch (toLower _location) do {
 			case "air": { [_instance, _destination, _spawnAir, _side, _object, 1000] call zmm_fnc_qrf_spawnGroup };
@@ -653,7 +655,7 @@ for [{_wave = 1}, {_wave <= (missionNamespace getVariable [format["ZQR_%1_WaveMa
 			case "land": { [_instance, _destination, _spawnLand, _side, _object, 500] call zmm_fnc_qrf_spawnGroup };
 			case "road": { [_instance, _destination, _spawnRoad, _side, _object, 500] call zmm_fnc_qrf_spawnGroup };
 			case "sea": { [_instance, _destination, _spawnSea, _side, _object, 800] call zmm_fnc_qrf_spawnGroup };
-			default { ["ERROR", format["Wave %1 - Invalid Spawn Location Type (%2)", _wave, _location]] call zmm_fnc_misc_logMsg };
+			default { ["ERROR", format["QRF Wave %1 - Invalid Spawn Location Type (%2)", _wave, _location]] call zmm_fnc_misc_logMsg };
 		};
 		
 		sleep 5;

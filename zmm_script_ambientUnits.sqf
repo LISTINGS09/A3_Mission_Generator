@@ -3,7 +3,7 @@
 // Generates Ambient Garrison and Patrols
 //
 // Usage: _nul = [] execVM "scripts\z_ambientUnits.sqf";
-ZAU_version = 1.8;
+ZAU_version = 1.81;
 if !isServer exitWith {};
 
 // Units are defined globally so none needed here
@@ -35,15 +35,15 @@ if (isNil "zmm_fnc_misc_logMsg") then {
 	zmm_fnc_misc_logMsg = {
 		params [["_lev", "INFO"], ["_msg", ""]];
 
-		diag_log text format ["[QRF] [%1] %2", _lev, _msg];
+		diag_log text format ["[ZAU] [%1] %2", _lev, _msg];
 
 		if (
 			missionNamespace getVariable ["ZAU_Debug", false] || 
 			_lev isEqualTo "ERROR"
 		) then { 
-			format ["[QRF] [%1] %2", _lev, _msg] remoteExec ["SystemChat"]
+			format ["[ZAU] [%1] %2", _lev, _msg] remoteExec ["SystemChat"]
 		} else {
-			systemChat format ["[QRF] [%1] %2", _lev, _msg]
+			systemChat format ["[ZAU] [%1] %2", _lev, _msg]
 		};
 	};
 };
@@ -236,8 +236,6 @@ while {ZAU_Loop} do {
 		};
 		
 		private _tempList = [];
-		private _side = missionNamespace getVariable ["ZAU_Side",CIVILIAN];
-		if (_side == CIVILIAN) then { _side = [getPos _unit] call zmm_fnc_misc_findEnemySide };
 
 		{
 			private _positions = _x buildingPos -1;
@@ -246,11 +244,10 @@ while {ZAU_Loop} do {
 				!(surfaceIsWater (getPosATL _x)) &&
 				{count _positions > 2}
 			) then {	
-				if ((_x getVariable ["ZAU_BuildingSide", sideUnknown]) != _side) then {
+				if ((_x getVariable ["ZAU_BuildingPositions", []]) isEqualTo []) then {
 					_x setVariable ["ZAU_BuildingPositions", _positions];
-					_x setVariable ["ZAU_BuildingSide", _side];
 				};
-				_tempList pushBack _x;
+				_tempList pushBackUnique _x;
 			};
 		} forEach (nearestTerrainObjects [getPosATL _unit, ["HOUSE"], ZAU_DistMax, false, true]);
 		
@@ -314,14 +311,18 @@ while {ZAU_Loop} do {
 	{
 		private _bld = _x;
 		private _bMid = [0,0,0];
+		private _doSpawn = count ZAU_UnitsActive < ZAU_UnitsMax && random 100 <= ZAU_UnitsChance;
+		
+		if (!_doSpawn) exitWith {};
+		
 		private _side = missionNamespace getVariable ["ZAU_Side", CIVILIAN];
-		if (_side == CIVILIAN) then { _side = _bld getVariable ["ZAU_BuildingSide", EAST] };
+		if (_side == CIVILIAN) then { _side = [getPos _bld] call zmm_fnc_misc_findEnemySide };
 		
 		if (ZAU_Debug) then {
 			private _mrkr = createMarkerLocal [ format ["mkr_ZAU_house_%1_%2", _loopNo, _forEachIndex], _bld];
 			_mrkr setMarkerPosLocal _bld;
 			_mrkr setMarkerTypeLocal "mil_dot";
-			_mrkr setMarkerColorLocal "ColorYellow";
+			_mrkr setMarkerColorLocal format["Color%1", _side];
 			_mrkr setMarkerTextLocal format["AMB_%1_%2m",_loopNo, round (_bld distance2D player)];
 		};
 		
@@ -329,80 +330,74 @@ while {ZAU_Loop} do {
 		{ if (_bld distance _x < _bld distance _bMid) then { _bMid = _x } } forEach (_bld getVariable ["ZAU_BuildingPositions", []]);
 		
 		// Add Garrison
-		if (count ZAU_UnitsActive < ZAU_UnitsMax && random 100 <= ZAU_UnitsChance) then {
-			private _enemyMen = missionNamespace getVariable [
-					format["ZMM_%1_Man", _side], 
-					[(["O_Soldier_F","B_Soldier_F","I_Soldier_F"] select (_side call BIS_fnc_sideID))]
-				];
-			private _enemyTeam = [];
-			for "_i" from 0 to ((ZAU_UnitsGarrison * (missionNamespace getVariable ["ZZM_Diff", 1])) - 1) do { _enemyTeam set [_i, selectRandom _enemyMen] };
-			
-			//format["[ZAU] Spawning Garrison at %1", _bMid] call _fnc_log;
-			
-			private _garrisonGroup = [_bMid, _side, _enemyTeam] call BIS_fnc_spawnGroup;
-			_garrisonGroup deleteGroupWhenEmpty true;
-			
-			private _bpa = _bld getVariable ["ZAU_BuildingPositions", []];
-			
-			{
-				private _unit = _x;
-				if (count _bpa < 1) exitWith {};
-				
-				private _tempPos = selectRandom _bpa;
-				_bpa = _bpa - [_tempPos];
-				
-				if (count (_tempPos nearEntities ["Man", 1]) < 1) then {
-					_unit setPosATL _tempPos;
-					[_unit] spawn zmm_fnc_misc_unitDirPos;
-				};
-				
-				ZAU_UnitsActive pushBackUnique _x;
-			} foreach (units _garrisonGroup);
-			
-			ZAU_Count = (missionNamespace getVariable ["ZAU_Count", 0]) + 1;
-			_garrisonGroup setGroupIdGlobal [format["ZAU_HOLD_%1", missionNamespace getVariable ["ZAU_Count", 0]]];
-			_garrisonGroup spawn { sleep 5; _this enableDynamicSimulation true };
-			
-			sleep 1;
-		};
-			
-		// Add Patrol
-		if (count ZAU_UnitsActive < ZAU_UnitsMax && random 100 <= ZAU_UnitsChance) then {
-			private _enemyMen = missionNamespace getVariable [
-				format["ZMM_%1_Man", _side],
+		private _enemyMen = missionNamespace getVariable [
+				format["ZMM_%1_Man", _side], 
 				[(["O_Soldier_F","B_Soldier_F","I_Soldier_F"] select (_side call BIS_fnc_sideID))]
 			];
-			private _enemyTeam = [];
-			for "_i" from 0 to ((ZAU_UnitsPatrol * (missionNamespace getVariable ["ZZM_Diff", 1])) - 1) do { _enemyTeam set [_i, selectRandom _enemyMen] };
+		private _enemyTeam = [];
+		for "_i" from 0 to ((ZAU_UnitsGarrison * (missionNamespace getVariable ["ZZM_Diff", 1])) - 1) do { _enemyTeam set [_i, selectRandom _enemyMen] };
+		
+		//format["[ZAU] Spawning Garrison at %1", _bMid] call _fnc_log;
+		
+		private _garrisonGroup = [_bMid, _side, _enemyTeam] call BIS_fnc_spawnGroup;
+		_garrisonGroup deleteGroupWhenEmpty true;
+		
+		private _bpa = _bld getVariable ["ZAU_BuildingPositions", []];
+		
+		{
+			private _unit = _x;
+			if (count _bpa < 1) exitWith {};
 			
-			//format["[ZAU] Spawning Team at %1", _bMid] call _fnc_log;
+			private _tempPos = selectRandom _bpa;
+			_bpa = _bpa - [_tempPos];
 			
-			private _patrolGroup = [_bMid, _side, _enemyTeam] call BIS_fnc_spawnGroup;
-			_patrolGroup deleteGroupWhenEmpty true;
-			_patrolGroup spawn { sleep 5; _this enableDynamicSimulation true };
-						
-			if (random 1 > 0.3) then {
-				[_patrolGroup, getPos _bld, 100 + random 100] call BIS_fnc_taskPatrol;
+			if (count (_tempPos nearEntities ["Man", 1]) < 1) then {
+				_unit setPosATL _tempPos;
+				[_unit] spawn zmm_fnc_misc_unitDirPos;
 			};
 			
-			// Add to global list
-			ZAU_UnitsActive append units _patrolGroup;
+			ZAU_UnitsActive pushBackUnique _x;
+		} foreach (units _garrisonGroup);
+		
+		ZAU_Count = (missionNamespace getVariable ["ZAU_Count", 0]) + 1;
+		_garrisonGroup setGroupIdGlobal [format["ZAU_HOLD_%1", missionNamespace getVariable ["ZAU_Count", 0]]];
+		_garrisonGroup spawn { sleep 5; _this enableDynamicSimulation true };
+		
+		sleep 0.5;
 			
-			{ _x addCuratorEditableObjects [units _patrolGroup, true] } forEach allCurators;
-			
-			if (ZAU_Debug) then {
-				private _mrkr = createMarkerLocal [format ["mkr_ZAU_spawn_%1_%2", _loopNo, _forEachIndex], _bMid];
-				_mrkr setMarkerPosLocal _bMid;
-				_mrkr setMarkerTypeLocal "mil_dot";
-				_mrkr setMarkerColorLocal format["Color%1",_side];
-				_mrkr setMarkerTextLocal format["SP_%1_%2",_loopNo, _forEachIndex];
-			};
-			
-			ZAU_Count = (missionNamespace getVariable ["ZAU_Count", 0]) + 1;
-			_patrolGroup setGroupIdGlobal [format["ZAU_FREE_%1", missionNamespace getVariable ["ZAU_Count", 0]]];
-			
-			sleep 1;
+		// Add Patrol
+		private _enemyMen = missionNamespace getVariable [
+			format["ZMM_%1_Man", _side],
+			[(["O_Soldier_F","B_Soldier_F","I_Soldier_F"] select (_side call BIS_fnc_sideID))]
+		];
+		private _enemyTeam = [];
+		for "_i" from 0 to ((ZAU_UnitsPatrol * (missionNamespace getVariable ["ZZM_Diff", 1])) - 1) do { _enemyTeam set [_i, selectRandom _enemyMen] };
+		
+		//format["[ZAU] Spawning Team at %1", _bMid] call _fnc_log;
+		
+		private _patrolGroup = [_bMid, _side, _enemyTeam] call BIS_fnc_spawnGroup;
+		_patrolGroup deleteGroupWhenEmpty true;
+		_patrolGroup spawn { sleep 5; _this enableDynamicSimulation true };
+					
+		[_patrolGroup, getPos _bld, 100 + random 100] call BIS_fnc_taskPatrol;
+		
+		// Add to global list
+		ZAU_UnitsActive append units _patrolGroup;
+		
+		{ _x addCuratorEditableObjects [units _patrolGroup, true] } forEach allCurators;
+		
+		if (ZAU_Debug) then {
+			private _mrkr = createMarkerLocal [format ["mkr_ZAU_spawn_%1_%2", _loopNo, _forEachIndex], _bMid];
+			_mrkr setMarkerPosLocal _bMid;
+			_mrkr setMarkerTypeLocal "mil_dot";
+			_mrkr setMarkerColorLocal format["Color%1",_side];
+			_mrkr setMarkerTextLocal format["SP_%1_%2",_loopNo, _forEachIndex];
 		};
+		
+		ZAU_Count = (missionNamespace getVariable ["ZAU_Count", 0]) + 1;
+		_patrolGroup setGroupIdGlobal [format["ZAU_FREE_%1", missionNamespace getVariable ["ZAU_Count", 0]]];
+		
+		sleep 0.5;
 	} forEach _finalBuild;
 	
 	private _remainingUnits = [];
@@ -410,7 +405,7 @@ while {ZAU_Loop} do {
 	{
 		private _unit = _x;
 
-		if ( allPlayers findIf { _x distance2D _unit < (ZAU_DistMax * 1.8) } == -1 ) then {
+		if ( allPlayers findIf { _x distance2D _unit < (ZAU_DistMax * 2) } == -1 ) then {
 			deleteVehicle _unit;
 		} else {
 			_remainingUnits pushBack _unit;

@@ -21,15 +21,23 @@ private _customHeavy = missionNamespace getVariable ["ZMM_CustomHeavy", -1];
 // Balancing Logic
 private _difficulty = missionNamespace getVariable ["ZZM_Diff", 1];
 private _players = (if isMultiplayer then { (count (allPlayers select { alive _x })) } else { 8 }) max 4;
-private _gunners = (
-		count (allPlayers select {
-			alive _x &&
-			vehicle _x != _x &&
-			_x == gunner vehicle _x
-		})
-	) min 4;
+private _gunners = 0;
 
-private _effectivePlayers = (_players * (1 + (_gunners * 0.6))) * (0.75 + (_difficulty * 0.25));
+{
+    if (
+        alive _x &&
+        vehicle _x != _x &&
+        _x == gunner (vehicle _x)
+    ) then {
+        _gunners = _gunners + (
+            if ((vehicle _x) isKindOf "Air") then { 1 } else { 0.5 }
+        );
+    };
+} forEach allPlayers;
+
+_gunners = _gunners min 4;
+
+private _effectivePlayers = (_players * (1 + _gunners * 0.25)) * (0.75 + _difficulty * 0.25);
 
 private _locLevel = switch (_locType) do {
 	case "Airport": { 12 };
@@ -46,11 +54,17 @@ _locLevel = _locLevel * _difficulty;
 missionNamespace setVariable [format["ZMM_%1_Level", _zoneID], _locLevel];
 
 // Unit Counts
-private _unitCount = round linearConversion [8, 30, _effectivePlayers, 2, 12, true];
+private _unitCount = (
+    round (
+        4 *
+        (0.75 + _difficulty * 0.25) *
+        (1 + ((_effectivePlayers - 4) max 0) * 0.03)
+    )
+) max 3 min 6;
 	
 // Group Counts
-private _infantryFactor = switch (true) do { case (_locLevel < 3): { 0.75 }; case (_locLevel < 5): { 1.25 }; default { 2 }; };
-private _infantryGroups = (round(((_effectivePlayers / 3) + 0.5) * _infantryFactor * _difficulty)) max 2 min 8;
+private _infantryFactor = switch (true) do { case (_locLevel < 3): { 0.75 }; case (_locLevel < 5): { 1.25 }; default { 1.5 }; };
+private _infantryGroups = (round(((_effectivePlayers / 3) + 0.5) * _infantryFactor * _difficulty)) max 4 min 8;
 private _lightGroups = (floor((_effectivePlayers / 10) * (_locLevel / 3) * _difficulty)) min 4;
 private _mediumGroups = if (_locLevel >= 3) then { floor((_effectivePlayers / 12) * ((_locLevel - 2) / 3) * _difficulty) min 3 } else { 0 };
 private _heavyGroups = if (_locLevel >= 5) then { floor((_effectivePlayers / 14) * ((_locLevel - 4) / 4) * _difficulty) min 2 } else { 0 };

@@ -19,7 +19,7 @@
 //
 //	  _nul = [this,"UPSZ","RANDOM"] execVM "scripts\UPS\UPS_Lite.sqf";
 //
-ZUP_version = 2.37;
+ZUP_version = 2.6;
 if !isServer exitWith {};
 
 // Global Script Variables
@@ -29,8 +29,7 @@ _closeEnough = 50; 	// WP Completion Radius
 _shareDist = 400; 	// AI Comms Range in meters
 _alertTime = 300; 	// AI Alert after spotting enemy
 _artyTime = 300;	// Arty delay between firing
-_artyRural = 100;	// Arty dispersion in rural areas
-_artyUrban = 50;	// Arty dispersion in urban areas
+_artySafeDist = 100;// Arty won't engage if many friendlies in this range
 _artyChance = 0.3;	// Arty chance to request
 _unitSkill = [['aimingAccuracy',0.2],['aimingShake',0.15],['aimingSpeed',0.05],['commanding',1],['courage',1],['general',1],['reloadSpeed',1],['spotDistance',1],['spotTime',0.85]]; // Average AI
 
@@ -38,10 +37,16 @@ if (isNil "ZAI_Debug") then { ZAI_Debug = !isMultiplayer }; // Disable debug mod
 
 // Message Logging Function
 _ZAI_fnc_LogMsg = {
-	params [["_lev", ""], ["_msg", ""]];
-	if (ZAI_Debug || _lev == "ERROR") then { 
-		systemChat format["UPS %1: %2",_lev, _msg];
-		diag_log text format["[UPS] %1: %2",_lev, _msg];
+	params [["_lev", "INFO"], ["_msg", ""]];
+
+	if ( missionNamespace getVariable ["ZAI_Debug", false] || !(toUpper _lev isEqualTo "DEBUG") ) then { 
+		diag_log text format ["[UPS] [%1] %2", _lev, _msg];
+	};
+	
+	if ( missionNamespace getVariable ["ZAI_Debug", false] || toUpper _lev isEqualTo "ERROR" ) then { 
+		format ["[UPS] [%1] %2", _lev, _msg] remoteExec ["SystemChat"]
+	} else {
+		systemChat format ["[UPS] [%1] %2", _lev, _msg]
 	};
 };
 
@@ -50,7 +55,7 @@ _ZAI_fnc_setGroupVariable = {
 	params ["_grp","_type","_tsk"];
 	_grpID = _grp getVariable ["ZAI_ID", -1];
 	_grp setVariable [format["ZAI_%1", toUpper _type], _tsk];
-	if (_type == "Task") then { _grp setGroupIdGlobal [format["ZAI_%1_%2_%3", _grpID, _tsk, waypointBehaviour [_grp, currentWaypoint _grp]]]};
+	if (_type == "Task") then { _grp setGroupIdGlobal [format["ZAI_%1_%2_%3", _grpID, _tsk, behaviour leader _grp]]};
 	//["DEBUG", format["[%1] Set Variable %2: %3", _grpIDx, _type, _tsk]] call _ZAI_fnc_LogMsg;
 };
 
@@ -94,12 +99,10 @@ missionNamespace setVariable ["ZAI_ID", (missionNamespace getVariable ["ZAI_ID",
 if (isNil "_grp") exitWith { ["ERROR", format["Invalid Group or Object %1", _grp]] call _ZAI_fnc_LogMsg };
 if (_grp isEqualType objNull) then { _grp = group _grp };
 if ({alive _x} count units _grp == 0) then { ["ERROR", format["No living units in %1", _grp]] call _ZAI_fnc_LogMsg };
-
 if ((_grp getVariable ["ZAI_ID", -1]) > 0) exitWith { ["ERROR", format["UPS Already Active on %1", _grp]] call _ZAI_fnc_LogMsg };
 
 // give this group a unique index
 _grpIDx = str ZAI_ID;
-_grp setGroupIdGlobal [format["ZAI_%1_%2", side _grp, _grpIDx]];
 _grp setVariable ["ZAI_ID", ZAI_ID];
 _grp setVariable ["ZAI_AREA", _areaName];
 
@@ -122,7 +125,8 @@ _isMan = !_isAir && !_isBoat && !_isCar && !_isTank && !_isStatic && !_isArty;
 if (!isNull _grpVehicle && _isMan) then { ["WARNING", format["[%1] was an unknown vehicle type", typeOf _grpVehicle]] call _ZAI_fnc_LogMsg; };
 if (!isNull _grpVehicle) then { _grp selectLeader driver _grpVehicle; [leader _grp] orderGetIn true; };
 
-_grpType = ([(["","Man"] select _isMan), (["","Air"] select _isAir), (["","Ship"] select _isBoat), (["","Vehicle"] select _isCar), (["","Armoured"] select _isTank), (["","Static"] select _isStatic), (["","Artillery"] select _isArty) ] - [""]);
+_grpType = ([(["","Arty"] select _isArty), (["","Man"] select _isMan), (["","Air"] select _isAir), (["","Ship"] select _isBoat), (["","Vehicle"] select _isCar), (["","Armoured"] select _isTank), (["","Static"] select _isStatic)] - [""]);
+_grp setGroupIdGlobal [format["ZAI_%1_%2", _grpIDx, toUpper (_grpType#0)]];
 _grp setVariable ["ZAI_Type", _grpType apply { toUpper _x }];
 _grp setVariable ["ZAI_Vehicle", _grpVehicle];
 ["DEBUG", format["[%1] was detected as %2 %3 %4", groupID _grp, _grpType  joinString ", ", if (!isNull _grpVehicle) then { format["(%1)", typeOf _grpVehicle] } else {  format["(%1)", typeOf leader _grp] }, _params]] call _ZAI_fnc_LogMsg;
@@ -161,8 +165,7 @@ if ("NOAI" in _params) then {_isSoldier = FALSE } else {
 if (_holdMove) then { [_grp, "Task", "HOLD"] call _ZAI_fnc_setGroupVariable; };
 
 if (!_holdMove && !("NOSLOW" in _params)) then {
-	_grp setBehaviour "SAFE"; 
-	_grp setCombatBehaviour "SAFE";
+	_grp setBehaviourStrong "SAFE";
 	_grp setSpeedMode "LIMITED";
 	_grp setCombatMode "YELLOW";
 	{ _x setUnitPos "AUTO" } forEach units _grp;
@@ -300,8 +303,7 @@ if (_trackGrp) then {
 			if (!isNil "_wp") then {
 				_text = _text + format["Current WP (#%1)<br/>Type: %2<br/>Combat: %3<br/>Speed: %4<br/>", (currentWaypoint _group), waypointType _wp, waypointBehaviour _wp, waypointSpeed _wp];
 			};
-			_text = _text + "</t><br/><br/>";
-			_text = _text + "<br/>";
+			_text = _text + "</t><br/><br/><br/>";
 			
 			_lastPos = getPos leader _group;
 			
@@ -385,7 +387,7 @@ while {
 } do {
 	private _grpUnits = units _grp;
 	if (isNil "_grp") exitWith { ["DEBUG", format["[%1] Exiting - Null Group", _grpIDx]] call _ZAI_fnc_LogMsg }; // Group was deleted?
-	if (_grpUnits select { alive _x } isEqualTo []) exitWith { ["DEBUG", format["[%1] Exiting - All Dead!", _grpIDx]] call _ZAI_fnc_LogMsg; }; // No-one is alive.
+	if (_grpUnits select { alive _x && !(_x getVariable ["ACE_isUnconscious", false]) } isEqualTo []) exitWith { ["DEBUG", format["[%1] Exiting - All dead or down!", _grpIDx]] call _ZAI_fnc_LogMsg; }; // No-one is alive.
 	if ({isPlayer _x} count units _grp > 0) exitWith { _grp selectLeader ((units _grp select { isPlayer _x })#0); }; // Player is in the group, make them lead and exit.
 
 	private _wasHit = FALSE;
@@ -427,6 +429,20 @@ while {
 			};
 		};
 		
+		// Alert nearby ZAU groups.
+		{
+			if (
+				(str (groupId _x)) find "ZAU_FREE_" == 0 &&
+				alive leader _x &&
+				leader _x distance2D _grpLeader < _shareDist &&
+				behaviour leader _x == "SAFE"
+			) then {
+				_x setBehaviourStrong "AWARE";
+				_x setSpeedMode "NORMAL";
+				["DEBUG", format [ "[%1] Alerting Nearby Group: %2", _grpIDx, groupId _x ]] call _ZAI_fnc_LogMsg;
+			};
+		} forEach (allGroups select { side _x == side _grp });
+		
 		// Send to other non-infantry allies in range.
 		if (!_noShare && _grp knowsAbout _foundEnemy >= 1.5) then {
 			{
@@ -461,8 +477,8 @@ while {
 			!alive _foundEnemy
 		) exitWith {};
 		
-		// If they are flying don't chase them!
-		if ((getPosATL _foundEnemy) # 0 > 25) exitWith {};
+		// If the enemy is flying above 25m, don't chase it.
+		if ((getPosATL _foundEnemy) # 2 > 25) exitWith {};
 
 		["DEBUG", format["[%1] Spotted %2 - %3m", _grpIDx, name _foundEnemy, round (_grpLeader distance2D _foundEnemy)]] call _ZAI_fnc_LogMsg;
 		
@@ -541,6 +557,7 @@ while {
 				_wp setWaypointType "SAD";
 				_wp setWaypointSpeed "NORMAL";
 				_wp setWaypointFormation "WEDGE";
+				_wp setWaypointBehaviour "COMBAT";
 				_grp setCurrentWaypoint _wp;
 				_grp enableAttack true;
 				
@@ -552,6 +569,7 @@ while {
 				_wp setWaypointSpeed "NORMAL";
 				_wp setWaypointStatements ["true", "(group this) enableAttack true"];
 				_wp setWaypointFormation "WEDGE";
+				_wp setWaypointBehaviour "AWARE";
 				_grp setCurrentWaypoint _wp;
 				_grp enableAttack false;
 				{ doStop _x; _x doFollow _grpLeader } forEach _grpUnits; // Regroup
@@ -671,148 +689,542 @@ while {
 			if ("Man" in _grpType) then { _grpLeader commandMove _newGrpPos; { doStop _x; _x doFollow _grpLeader } forEach _grpUnits; }; // Regroup
 		} else {
 			// Go alert if unit wanders into a hot area.
-			if (_combatArea && combatBehaviour _grp == "SAFE") then {
-				_grp setBehaviour "AWARE";
-				_grp setCombatBehaviour "AWARE";
+			if (_combatArea && behaviour _grpLeader == "SAFE") then {
+				_grp setBehaviourStrong "AWARE";
 				_grp setSpeedMode "NORMAL";
 			};
 		};
 	};
 	
+	// ***************************
 	// Artillery Support
-	if _isArty then {					
-		_artyQueue = missionNamespace getVariable [format["ZAI_%1_ArtyQueue", side _grp],[]];
-		_artyRadius = 0;
-		_artyTarget = [0,0,0];
-		
+	if (_isArty) then {
+		private _artyQueueName = format ["ZAI_%1_ArtyQueue", side _grp];
+		private _artyQueue = missionNamespace getVariable [_artyQueueName, []];
+		private _artyTarget = [];
+		private _artyRequestPos = [];
+		private _artyRemainingQueue = [];
+				
+		if (count _artyQueue > 0) then {
+			private _queueSummary = _artyQueue apply {
+				format ["[%1, %2]", round (_x select 0), round (_x select 1)]
+			};
+
+			private _cooldown = ((_lastTime - time) max 0);
+			private _minutes = floor (_cooldown / 60);
+			private _seconds = floor (_cooldown mod 60);
+
+			["INFO", format [
+				"[%1] Artillery Queue: %2 Waiting Strike(s) | Cooldown: %3m %4s | Positions: %5",
+				_grpIDx,
+				count _artyQueue,
+				_minutes,
+				_seconds,
+				_queueSummary joinString " | "
+			]] call _ZAI_fnc_LogMsg;
+		};
+
+		// No requests to process.
 		if (count _artyQueue == 0) exitWith {};
-		
-		if (!canFire _grpVehicle) exitWith { 
+
+		// Check whether the artillery vehicle can fire.
+		if (isNull _grpVehicle || {!canFire _grpVehicle}) exitWith {
 			_isArty = false;
-			["DEBUG", format["[%1] Artillery Aborted (Gun Cannot Fire)", _grpIDx]] call _ZAI_fnc_LogMsg;
+			[
+				"DEBUG",
+				format ["[%1] Artillery Aborted (Gun Cannot Fire)", _grpIDx]
+			] call _ZAI_fnc_LogMsg;
 		};
-		
+
+		// Respect the cooldown between fire missions.
 		if (_lastTime > time) exitWith {
-			["DEBUG", format["[%1] Artillery Waiting (Ready: %2s - Waiting: %3)", _grpIDx, _lastTime - time, count _artyQueue]] call _ZAI_fnc_LogMsg;
+			[
+				"DEBUG",
+				format [
+					"[%1] Artillery Waiting (Ready: %2s - Waiting: %3)",
+					_grpIDx,
+					_lastTime - time,
+					count _artyQueue
+				]
+			] call _ZAI_fnc_LogMsg;
 		};
-		
-		// Filter fire positions from any requests.
+
+		// Get available ammunition before checking range.
+		private _artyAmmo = getArtilleryAmmo [_grpVehicle];
+
+		if (count _artyAmmo == 0) exitWith {
+			_lastTime = time + 30;
+			[
+				"DEBUG",
+				format ["[%1] Artillery Aborted (No Ammunition Available)", _grpIDx]
+			] call _ZAI_fnc_LogMsg;
+		};
+
+		// Use the first available artillery ammunition for the main barrage.
+		// Note: getArtilleryAmmo does not guarantee that the first round is HE.
+		private _mainAmmo = _artyAmmo select 0;
+
+		// Find a suitable queued target.
+		// Queue entries are position arrays, not objects.
 		{
-			_artyRadius = if (_x distance (nearestBuilding _x) < 25) then { _artyUrban } else { _artyRural };
-			_artyEntities = (_x nearEntities (_artyRadius - 50)) select { !isAgent teamMember _x && side _x in [WEST, EAST, INDEPENDENT, CIVILIAN] };
-			
-			_bluClose = { side _x in [side _grp, CIVILIAN] } count _artyEntities;
-			_opfClose = { side _x != side _grp && side _x != CIVILIAN } count _artyEntities;
+			private _requestPos = +_x;
 
-			// Valid Target - Exit loop
-			if (_opfClose > 0 && _bluClose < _opfClose) exitWith {				
-				_artyTarget = _x;
-				["DEBUG", format["[%1] Artillery Target Found %2 (BLU: %3 OPF: %4)", _grpIDx, _artyTarget, _bluClose, _opfClose]] call _ZAI_fnc_LogMsg;
+			private _artyEntities = (_requestPos nearEntities _artySafeDist) select {
+				!isAgent teamMember _x &&
+				side _x in [WEST, EAST, INDEPENDENT, CIVILIAN]
 			};
-			
-			// Invalid Target
-			_artyQueue = _artyQueue - [_x];
-			["DEBUG", format["[%1] Artillery Removing %2 (BLU: %3 OPF: %4)", _grpIDx, _x, _bluClose, _opfClose]] call _ZAI_fnc_LogMsg;
+
+			private _bluClose = {
+				side _x in [side _grp, CIVILIAN]
+			} count _artyEntities;
+
+			private _opfClose = {
+				side _x != side _grp &&
+				side _x != CIVILIAN
+			} count _artyEntities;
+
+			// Accept the first target where enemies outnumber friendlies.
+			if (_opfClose > 0 && {_bluClose < _opfClose}) then {
+
+				if (_artyTarget isEqualTo []) then {
+
+					_artyRequestPos = +_requestPos;
+
+					// Offset the aim point slightly from the original request.
+					private _targetOffsetDir = random 360;
+					private _targetOffsetDist = 15;
+
+					_artyTarget = [
+						(_requestPos select 0) + (sin _targetOffsetDir * _targetOffsetDist),
+						(_requestPos select 1) + (cos _targetOffsetDir * _targetOffsetDist),
+						_requestPos param [2, 0]
+					];
+
+					[
+						"DEBUG",
+						format [
+							"[%1] Artillery Target Found %2 (BLU: %3 OPF: %4)",
+							_grpIDx,
+							_artyTarget,
+							_bluClose,
+							_opfClose
+						]
+					] call _ZAI_fnc_LogMsg;
+
+				} else {
+					// Keep other valid requests queued for later.
+					_artyRemainingQueue pushBack _requestPos;
+				};
+
+			} else {
+				// Remove requests that no longer have a suitable target.
+				[
+					"DEBUG",
+					format [
+						"[%1] Artillery Removing Invalid Request %2 (BLU: %3 OPF: %4)",
+						_grpIDx,
+						_requestPos,
+						_bluClose,
+						_opfClose
+					]
+				] call _ZAI_fnc_LogMsg;
+			};
+
 		} forEach _artyQueue;
-		
-		// Update the queue list, removing any requests near the target area.
-		missionNamespace setVariable [format["ZAI_%1_ArtyQueue", side _grp], (_artyQueue - (_artyQueue select { _x distance _artyTarget <= _artyRadius }))];
-		
-		if (_artyTarget isEqualTo [0,0,0]) exitWith { 
+
+		// If no suitable target was found, save the remaining requests and stop.
+		if (_artyTarget isEqualTo []) exitWith {
+			missionNamespace setVariable [
+				_artyQueueName,
+				_artyRemainingQueue
+			];
+
 			_lastTime = time + 10;
-			["DEBUG", format["[%1] Artillery Aborted - No Valid Targets", _grpIDx]] call _ZAI_fnc_LogMsg;
-		};
-		
-		if !(_artyTarget inRangeOfArtillery [[_grpLeader], (getArtilleryAmmo [_grpVehicle] select 0)]) exitWith {
-			_lastTime = time + 10;
-			["DEBUG", format["[%1] Artillery Aborted - Invalid Range", _grpIDx]] call _ZAI_fnc_LogMsg;
+
+			[
+				"DEBUG",
+				format ["[%1] Artillery Aborted (No Valid Targets)", _grpIDx]
+			] call _ZAI_fnc_LogMsg;
 		};
 
-		["DEBUG", format["[%1] Artillery Mission Started %2", _grpIDx, _artyTarget]] call _ZAI_fnc_LogMsg;
-		_lastTime = time + _artyTime + (random _artyTime);
-		
+		// Check whether the selected ammunition can reach the target.
+		if !(_artyTarget inRangeOfArtillery [[_grpLeader], _mainAmmo]) exitWith {
+			// Keep all requests if the gun cannot reach this target.
+			missionNamespace setVariable [
+				_artyQueueName,
+				_artyQueue
+			];
+
+			_lastTime = time + 10;
+
+			[
+				"DEBUG",
+				format [
+					"[%1] Artillery Aborted (Invalid Range) Target: %2 Ammo: %3",
+					_grpIDx,
+					_artyTarget,
+					_mainAmmo
+				]
+			] call _ZAI_fnc_LogMsg;
+		};
+
+		// Remove only the request being handled.
+		missionNamespace setVariable [
+			_artyQueueName,
+			_artyRemainingQueue
+		];
+
+		[
+			"DEBUG",
+			format ["[%1] Artillery Mission Started %2", _grpIDx, _artyTarget]
+		] call _ZAI_fnc_LogMsg;
+
+		// Set cooldown for the next artillery mission.
+		_lastTime = time + _artyTime + random _artyTime;
+
+		// Choose a single bearing for the spotting rounds and walking barrage.
+		private _artyBearing = random 360;
+
+		// ---------------------------------------------------------
+		// SPOTTING AMMUNITION
+		// ---------------------------------------------------------
+
+		private _signalAmmo = "";
+
+		private _smokeAmmo = _artyAmmo select {
+			_x in [
+				"8Rnd_82mm_Mo_Smoke_white",
+				"6Rnd_155mm_Mo_smoke",
+				"6Rnd_155mm_Mo_smoke_O"
+			]
+		};
+
+		private _flareAmmo = _artyAmmo select {
+			_x in [
+				"8Rnd_82mm_Mo_Flare_white",
+				"8Rnd_82mm_Mo_Flare_white_illumination"
+			]
+		};
+
 		if (sunOrMoon > 0.9) then {
-			for "_i" from 1 to 3 do {
-				_grpLeader commandArtilleryFire [(_artyTarget getPos [50, random 360]), "8Rnd_82mm_Mo_Smoke_white", 1];
-				sleep 5 + random 10;
-			};
-			//private _tempSmoke = "SmokeShellRed" createVehicle (_artyTarget getPos [random 5, random 360]);
+			// Daytime: prefer smoke rounds.
+			_signalAmmo = _smokeAmmo param [0, ""];
 		} else {
-			for "_i" from 1 to 3 do {
-				_grpLeader commandArtilleryFire [(_artyTarget getPos [50, random 360]), "8Rnd_82mm_Mo_Flare_white_illumination", 1];
-				sleep 5 + random 10;
-			};
-			/*for "_i" from 1 to 3 do {
-				private _rPos = _artyTarget getPos [25, random 360];
-				_rPos set [2,150];
-				private _tempFlare = "F_20mm_Red" createVehicle _rPos;
-				_tempFlare setVelocity [0,0,-15];
-				sleep 3;
-			};*/
-		};
-		
-		sleep 30 + random 30;
-		
-		for "_i" from 1 to 6 do {
-			_grpLeader commandArtilleryFire [(_artyTarget getPos [random _artyRadius, random 360]), (getArtilleryAmmo [vehicle _grpLeader] select 0), 1];
-			["DEBUG", format["[%1] Artillery Mission Round Out (%2 of 6)", _grpIDx, _i]] call _ZAI_fnc_LogMsg;
-			sleep 5 + random 10;
-		};
-		
-		(vehicle _grpLeader) setVehicleAmmo 1;
-		missionNamespace setVariable [format["ZAI_%1_ArtyRequest", side _grp], []];
-		
-	};
+			// Night-time: prefer illumination rounds.
+			_signalAmmo = _flareAmmo param [0, ""];
 
-	// Check for any AI Issues!
+			// Fall back to smoke if illumination is unavailable.
+			if (_signalAmmo isEqualTo "") then {
+				_signalAmmo = _smokeAmmo param [0, ""];
+			};
+		};
+
+		if (_signalAmmo != "") then {
+
+			[
+				"DEBUG",
+				format [
+					"[%1] Artillery Spotting Started (Ammo: %2)",
+					_grpIDx,
+					_signalAmmo
+				]
+			] call _ZAI_fnc_LogMsg;
+
+			for "_i" from 1 to 3 do {
+
+				// Spread spotting rounds around the target, using the
+				// same general bearing as the subsequent barrage.
+				private _signalDistance = 25 + random 25;
+				private _signalBearing = _artyBearing + (-35 + random 70);
+
+				private _signalPos = [
+					(_artyTarget select 0) + (sin _signalBearing * _signalDistance),
+					(_artyTarget select 1) + (cos _signalBearing * _signalDistance),
+					_artyTarget param [2, 0]
+				];
+
+				_grpLeader commandArtilleryFire [
+					_signalPos,
+					_signalAmmo,
+					1
+				];
+
+				// Irregular intervals between spotting rounds.
+				sleep (5 + random 10);
+			};
+
+		} else {
+
+			[
+				"DEBUG",
+				format [
+					"[%1] Artillery Spotting Skipped (No Compatible Smoke or Flare Ammo)",
+					_grpIDx
+				]
+			] call _ZAI_fnc_LogMsg;
+		};
+
+		// Allow time for spotting rounds to land before the main barrage.
+		sleep (30 + random 30);
+
+		// ---------------------------------------------------------
+		// WALKING BARRAGE
+		// ---------------------------------------------------------
+
+		// Fire progressively closer to the target.
+		private _artyWalkDistances = [150, 110, 75, 45, 20, 0];
+
+		{
+			private _distance = _x;
+
+			// Main aim point along the selected bearing.
+			private _roundPos = [
+				(_artyTarget select 0) + (sin _artyBearing * _distance),
+				(_artyTarget select 1) + (cos _artyBearing * _distance),
+				_artyTarget param [2, 0]
+			];
+
+			// Add a small lateral offset to avoid a perfectly straight line.
+			private _lateralOffset = -15 + random 30;
+			private _lateralBearing = _artyBearing + 90;
+
+			_roundPos = [
+				(_roundPos select 0) + (sin _lateralBearing * _lateralOffset),
+				(_roundPos select 1) + (cos _lateralBearing * _lateralOffset),
+				_roundPos param [2, 0]
+			];
+
+			_grpLeader commandArtilleryFire [
+				_roundPos,
+				_mainAmmo,
+				1
+			];
+
+			[
+				"DEBUG",
+				format [
+					"[%1] Artillery Walk-In (%2 of %3) - Distance: %4m",
+					_grpIDx,
+					_forEachIndex + 1,
+					count _artyWalkDistances,
+					_distance
+				]
+			] call _ZAI_fnc_LogMsg;
+
+			// Irregular firing intervals.
+			sleep (5 + random 7);
+
+		} forEach _artyWalkDistances;
+
+		// Restore ammunition as in the original script.
+		(vehicle _grpLeader) setVehicleAmmo 1;
+
+		[
+			"DEBUG",
+			format ["[%1] Artillery Mission Complete", _grpIDx]
+		] call _ZAI_fnc_LogMsg;
+	};
+	
+	// ***************************
+	// Check for stuck AI and attempt staged recovery.
 	if (
 		!_isStatic &&
 		!_holdMove &&
-		(!dynamicSimulationEnabled _grpVehicle || isNull _grpVehicle)
+		!_wasHit &&
+		{!isNull _grpLeader} &&
+		{alive _grpLeader} &&
+		{isNull _grpVehicle || {!dynamicSimulationEnabled _grpVehicle}}
 	) then {
-		if ((_lastPos distance2D getPos _grpLeader) == 0 && !_wasHit) then {
+		private _currentPos = getPosATL _grpLeader;
+		private _movement = _lastPos distance2D _currentPos;
+
+		// Only count a cycle as stuck if movement is negligible.
+		if (_movement < 2) then {
 			_lastCount = _lastCount + 1;
-			
-			// Vehicles
-			if (!_isMan) then {
-				if (_lastCount == 10) exitWith { 
-					while {count wayPoints _grp > 0} do { deleteWaypoint ((wayPoints _grp)#0); sleep 0.5; };
-					_wp = _grp addWaypoint [getPos _grpLeader, 0];
-					["WARNING", format["[%1] Vehicle held for %2 cycles - Clearing WPs", _grpIDx, _lastCount]] call _ZAI_fnc_LogMsg;
-				};
-				if (_lastCount == 20) exitWith {
-					vehicle _grpLeader setDamage 0;
-					["WARNING", format["[%1] Vehicle held for %2 cycles - Repairing", _grpIDx, _lastCount]] call _ZAI_fnc_LogMsg;
-				};
-				if (_lastCount == 30) exitWith {
-					vehicle _grpLeader setFuel 0.05;
-					_grp leaveVehicle vehicle _grpLeader;
-					{ unassignVehicle _x; doGetOut _x; } forEach _grpUnits;
-					["WARNING", format["[%1] Vehicle held for %2 cycles - Abandoning", _grpIDx, _lastCount]] call _ZAI_fnc_LogMsg;
-				};
-			};
-			
-			// Infantry
-			if (_isMan && !dynamicSimulationEnabled _grp) then {
-				if (_lastCount == 10) exitWith {
-					while {count wayPoints _grp > 1} do { deleteWaypoint ((wayPoints _grp)#0); sleep 0.5; };
-					["WARNING", format["[%1] Leader held for %2 cycles - Clearing WPs", _grpIDx, _lastCount]] call _ZAI_fnc_LogMsg;
-				};
-				if (_lastCount == 15) exitWith {
-					{
-						_x setPos ([getPos _x, 1, 25, 2, 0, 0, 0, [], [getPos _x, getPos _x]] call BIS_fnc_findSafePos);
-					} forEach _grpUnits;
-					["WARNING", format["[%1] Leader held for %2 cycles - Moving to SafePos", _grpIDx, _lastCount]] call _ZAI_fnc_LogMsg;
-				};
-				if (_lastCount MOD 5 == 0) then {
-					(_grpLeader) selectWeapon primaryWeapon (_grpLeader);
-					["WARNING", format["[%1] Leader held for %2 cycles - Resetting Weapon", _grpIDx, _lastCount]] call _ZAI_fnc_LogMsg;
-				};
-			};
 		} else {
 			_lastCount = 0;
 		};
+
+		// Get the current waypoint destination, if one exists.
+		private _currentWP = [];
+		private _waypointList = wayPoints _grp;
+
+		if (count _waypointList > 0) then {
+			_currentWP = _waypointList select {
+				(_x # 1) == currentWaypoint _grp
+			};
+		};
+
+		private _destination = [];
+		if (count _currentWP > 0) then {
+			_destination = getWPPos (_currentWP # 0);
+		};
+
+		// Only recover the group if it still has somewhere to go.
+		private _hasDestination = (
+			count _destination > 0 &&
+			{_currentPos distance2D _destination > _closeEnough}
+		);
+
+		// -----------------------------------------------------
+		// STAGE 1: Clear redundant waypoints and reissue movement.
+		// Trigger: approximately 60 seconds without meaningful movement.
+		// -----------------------------------------------------
+		if (_lastCount == 3 && _hasDestination) then {
+
+			[
+				"INFO",
+				format [
+					"[%1] Stuck Recovery Stage 1 - Reissuing movement order",
+					_grpIDx
+				]
+			] call _ZAI_fnc_LogMsg;
+
+			// Keep the destination but remove obsolete waypoints.
+			while {count wayPoints _grp > 1} do {
+				deleteWaypoint ((wayPoints _grp) # 0);
+			};
+
+			private _wp = _grp addWaypoint [_destination, 0];
+			_wp setWaypointType "MOVE";
+			_wp setWaypointCompletionRadius (_closeEnough / 2);
+			_wp setWaypointSpeed "NORMAL";
+			_wp setWaypointBehaviour "AWARE";
+
+			_grp setCurrentWaypoint _wp;
+
+			// Explicitly tell the leader to resume movement.
+			_grpLeader doMove _destination;
+		};
+
+		// -----------------------------------------------------
+		// STAGE 2: Attempt a local recovery.
+		// Trigger: approximately 100 seconds without movement.
+		// -----------------------------------------------------
+		if (_lastCount == 5 && _hasDestination) then {
+
+			[
+				"WARNING",
+				format [
+					"[%1] Stuck Recovery Stage 2 - Attempting local recovery",
+					_grpIDx
+				]
+			] call _ZAI_fnc_LogMsg;
+
+			if (_isMan) then {
+
+				// Regroup the infantry and retry the destination.
+				{
+					if (alive _x && {vehicle _x == _x}) then {
+						doStop _x;
+						_x doFollow _grpLeader;
+					};
+				} forEach units _grp;
+
+				_grpLeader doMove _destination;
+
+			} else {
+
+				// For vehicles, retry movement without teleporting
+				// or automatically repairing the vehicle.
+				_grpLeader doMove _destination;
+
+				if (!isNull _grpVehicle) then {
+					_grpVehicle engineOn true;
+				};
+			};
+		};
+
+		// -----------------------------------------------------
+		// STAGE 3: Last-resort recovery.
+		// Trigger: approximately 180 seconds without movement.
+		// -----------------------------------------------------
+		if (_lastCount == 9 && _hasDestination) then {
+
+			if (_isMan) then {
+
+				// Do not teleport an infantry group. Give it a fresh
+				// nearby destination and allow it to try again.
+				private _recoveryPos = [
+					_currentPos,
+					20,
+					60,
+					3,
+					0,
+					0,
+					0
+				] call BIS_fnc_findSafePos;
+
+				if (
+					!(_recoveryPos isEqualTo []) &&
+					{!surfaceIsWater _recoveryPos}
+				) then {
+
+					[
+						"WARNING",
+						format [
+							"[%1] Stuck Recovery Stage 3 - Redirecting infantry",
+							_grpIDx
+						]
+					] call _ZAI_fnc_LogMsg;
+
+					while {count wayPoints _grp > 1} do {
+						deleteWaypoint ((wayPoints _grp) # 0);
+					};
+
+					private _wp = _grp addWaypoint [_recoveryPos, 0];
+					_wp setWaypointType "MOVE";
+					_wp setWaypointCompletionRadius 10;
+					_wp setWaypointSpeed "NORMAL";
+					_wp setWaypointBehaviour "AWARE";
+
+					_grp setCurrentWaypoint _wp;
+					_grpLeader doMove _recoveryPos;
+
+				} else {
+					[
+						"WARNING",
+						format [
+							"[%1] Stuck Recovery Stage 3 - No safe position found",
+							_grpIDx
+						]
+					] call _ZAI_fnc_LogMsg;
+				};
+
+			} else {
+
+				// Vehicle recovery is conditional: repair only if
+				// the vehicle is actually damaged.
+				if (!isNull _grpVehicle) then {
+
+					if (damage _grpVehicle > 0.35) then {
+						_grpVehicle setDamage (
+							(damage _grpVehicle) min 0.25
+						);
+
+						[
+							"WARNING",
+							format [
+								"[%1] Stuck Recovery Stage 3 - Partially repairing vehicle",
+								_grpIDx
+							]
+						] call _ZAI_fnc_LogMsg;
+					};
+
+					// Retry the original destination.
+					_grpLeader doMove _destination;
+				};
+			};
+
+			// Prevent repeated last-resort actions every cycle.
+			_lastCount = 0;
+		};
+
+	} else {
+		// Reset the stuck counter when recovery should not run.
+		_lastCount = 0;
 	};
+
 	
 	_lastPos = getPos _grpLeader;
 	

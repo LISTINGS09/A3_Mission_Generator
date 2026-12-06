@@ -1,6 +1,6 @@
 if !isServer exitWith {};
 
-params [["_zoneID", 0], ["_enemyCount", -1], ["_house", objNull]];
+params [["_zoneID", 0], ["_enemyCount", -1], ["_house", objNull], ["_moveTrigger", true]];
 
 private _centre = missionNamespace getVariable [format["ZMM_%1_Location", _zoneID], [0,0,0]];
 private _side = missionNamespace getVariable [format["ZMM_%1_EnemySide", _zoneID], EAST];
@@ -35,7 +35,7 @@ if (count _enemyMen isEqualTo 0) exitWith { ["ERROR", format["Zone%1 (%2) - No v
 		private _grp = createGroup [_side, true];
 		_grp setGroupIdGlobal [format["Z%1_%2_GARRISON", _zoneID, _forEachIndex]];
 
-		private _places = if (count _bPos > 6) then { ceil random 4 } else { 2 };
+		private _places = if (count _bPos > 6 ) then { ceil (4 + random 2) } else { count _bPos };
 		
 		for "_i" from 0 to _places do {
 			if (count _bPos < 1 || _enemyCount < 1) exitWith {};
@@ -53,7 +53,7 @@ if (count _enemyMen isEqualTo 0) exitWith { ["ERROR", format["Zone%1 (%2) - No v
 			};
 		};
 		
-		if (_bFill && count (_bld nearEntities ["EmptyDetector", 50]) isEqualTo 0) then {
+		if (_bFill && count (_bld nearEntities ["EmptyDetector", 50]) isEqualTo 0 && {_moveTrigger}) then {
 			private _trg = createTrigger ["EmptyDetector", getPos _bld];
 			_trg setTriggerArea [50, 50, 0, false, 15];
 			_trg setTriggerActivation ["ANYPLAYER", "PRESENT", false];

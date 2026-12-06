@@ -55,6 +55,8 @@ for "_i" from 1 to (missionNamespace getVariable ["ZZM_ObjectiveCount", 3]) do {
 		} else {
 			_dataPos = [[_tskCentre, 100 + random 150, random 360] call BIS_fnc_relPos, 1, 50, 1, 0, 0.5, 0, [], [ _tskCentre, _tskCentre ]] call BIS_fnc_findSafePos 
 		};
+		
+		_dataPos set [2,0];
 	};
 	
 	if (_dataPos isEqualTo [0,0,0]) then { _dataPos = _tskCentre };
