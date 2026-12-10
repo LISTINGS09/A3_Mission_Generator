@@ -16,9 +16,9 @@ if (_enemyCount < 1) exitWith {};
 
 if (count _buildings isEqualTo 0 && isNull _house) exitWith {};
 
-["DEBUG", format["Zone%1 - Area Garrison - Creating: %2 units (%3)", _zoneID, _enemyCount, if (isNull _house) then { format["%1 Buildings",count _buildings] } else { typeOf _house }]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Area Garrison - Creating: %2 units (%3)", _zoneID, _enemyCount, if (isNull _house) then { format["%1 Buildings",count _buildings] } else { typeOf _house }]] call zmm_fnc_misc_logMsg;
 
-if (count _enemyMen isEqualTo 0) exitWith { ["ERROR", format["Zone%1 (%2) - No valid units passed, were global unit variables declared?", _zoneID, _side]] call zmm_fnc_misc_logMsg };
+if (count _enemyMen isEqualTo 0) exitWith { ["ERROR", format["Zone %1 (%2) - No valid units passed, were global unit variables declared?", _zoneID, _side]] call zmm_fnc_misc_logMsg };
 
 // Fill Buildings
 {

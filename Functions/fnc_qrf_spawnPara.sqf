@@ -8,13 +8,13 @@ params [
 	["_veh", ""]
 ];
 
-["DEBUG", format["%1 - qrf_spawnPara - Creating - %2 [%3]", _zoneID, _veh, _side]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - qrf_spawnPara - Creating - %2 [%3]", _zoneID, _veh, _side]] call zmm_fnc_misc_logMsg;
 
 if (_side isEqualTo CIVILIAN) then {
 	if !(isNil "zmm_fnc_misc_findEnemySide") then { _side = [_targetPos] call zmm_fnc_misc_findEnemySide } else { _side = EAST };
 };
 if (_veh isEqualTo "") then { 
-	private _vehArray = missionNamespace getVariable [format["ZMM_%1_Air",_side],[]];
+	_vehArray = missionNamespace getVariable [format["ZMM_%1_Air",_side],[]];
 	
 	_veh = if (count _vehArray > 0) then {
 		selectRandom _vehArray;

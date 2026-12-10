@@ -37,7 +37,7 @@ switch (_type) do {
 		if (canMove _obj && canFire _obj) then { _obj setVehicleLock "LOCKEDPLAYER" };
 		
 		([_obj, _side] call zmm_fnc_qrf_spawnCrew) params ["_crewGrp",["_cargoGrps",[]]];
-		_crewGrp setGroupIdGlobal [format["ZMM_G%1_VEH%2", _zoneID, _uid]];
+		_crewGrp setGroupIdGlobal [format["Z%1_V%2", _zoneID, _uid]];
 		
 		// Run custom init for vehicle (set camos etc).
 		private _grpVeh = _obj;

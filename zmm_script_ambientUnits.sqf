@@ -3,15 +3,12 @@
 // Generates Ambient Garrison and Patrols
 //
 // Usage: _nul = [] execVM "scripts\z_ambientUnits.sqf";
-ZAU_version = 1.81;
+ZAU_version = 1.83;
 if !isServer exitWith {};
 
 // Units are defined globally so none needed here
 
 sleep 5;
-
-// Disable script if difficulty is explicitly disabled
-if ((missionNamespace getVariable ["f_param_ZMMDiff", 1]) <= 0) exitWith {};
 
 // User Variables
 if (isNil "ZAU_Debug" ) 		then { ZAU_Debug = false };		// Show Markers
@@ -24,12 +21,7 @@ if (isNil "ZAU_UnitsPatrol" ) 	then { ZAU_UnitsPatrol = (2 + floor ((count allPl
 if (isNil "ZAU_SleepTime" ) 	then { ZAU_SleepTime = 30 }; 	// Seconds between checks
 if (isNil "ZAU_SafeAreas" ) 	then { ZAU_SafeAreas = ((allMapMarkers select { "cover" in toLower _x || "safezone" in toLower _x}) - ["bis_fnc_moduleCoverMap_border"]) + (missionNamespace getVariable ["ZCS_var_BlackList",[]]) };
 if (isNil "ZAU_FadeMarker" ) 	then { ZAU_FadeMarker = false };// Allow locations to be repopulated
-
-// Script Variables
-ZAU_Loop = true;
-ZAU_UnitsActive = [];
-
-private _loopNo = 1;
+if (isNil "ZAU_SetSkill" ) 		then { ZAU_SetSkill = 0.35 };// Allow locations to be repopulated
 
 if (isNil "zmm_fnc_misc_logMsg") then {
 	zmm_fnc_misc_logMsg = {
@@ -199,7 +191,21 @@ if (isNil "zmm_fnc_misc_unitDirPos") then {
 	};
 };
 
-while {ZAU_Loop} do {
+// Prevent duplicate instances.
+if (missionNamespace getVariable ["ZAU_Running", false]) exitWith {
+	["WARNING", "Ambient Units is already running."] call zmm_fnc_misc_logMsg;
+};
+
+// Disable script if difficulty is explicitly disabled.
+if ((missionNamespace getVariable ["f_param_ZMMDiff", 1]) <= 0) exitWith {};
+
+// Initialise loop state.
+missionNamespace setVariable ["ZAU_Running", true, true];
+ZAU_UnitsActive = [];
+
+private _loopNo = 1;
+
+while {ZAU_Running} do {
 	// Clean dead or deleted units
 	ZAU_UnitsActive = ZAU_UnitsActive select { !isNull _x && alive _x };
 	
@@ -209,8 +215,35 @@ while {ZAU_Loop} do {
 	
 	private _allMarkers = allMapMarkers;
 	private _trackerMarkers = _allMarkers select { _x find "mkr_ZAU_tracker_" > -1 };
-	private _safeMarkers = _trackerMarkers + ZAU_SafeAreas;
-	
+
+	// Preserve manually added safe areas, removing deleted markers.
+	private _manualAreas = (missionNamespace getVariable ["ZAU_SafeAreas", []]) select {
+		!(_x isEqualType "") || {_x in _allMarkers}
+	};
+
+	// Automatically detect safe-area markers.
+	private _autoAreas = _allMarkers select {
+		"cover" in toLower _x ||
+		"safezone" in toLower _x ||
+		(_x find "mkr_ZAU_tracker_" == 0)
+	};
+
+	// Combine all safe areas.
+	ZAU_SafeAreas = (
+		_manualAreas +
+		_autoAreas +
+		(missionNamespace getVariable ["ZCS_var_BlackList", []])
+	) arrayIntersect (
+		_manualAreas +
+		_autoAreas +
+		(missionNamespace getVariable ["ZCS_var_BlackList", []])
+	);
+
+	// Publish updated list.
+	missionNamespace setVariable ["ZAU_SafeAreas", ZAU_SafeAreas, true];
+
+	private _safeMarkers = ZAU_SafeAreas;
+		
 	//format["[ZAU] INIT Loop #%1 - Players %2 - Units %3", _loopNo, count _unitsToCheck, count ZAU_UnitsActive] call _fnc_log;
 
 	// Fade markers over time to allow units to spawn there later
@@ -356,6 +389,8 @@ while {ZAU_Loop} do {
 				[_unit] spawn zmm_fnc_misc_unitDirPos;
 			};
 			
+			_unit setSkill (missionNamespace getVariable ["ZAU_SetSkill", 0.3]);
+			
 			ZAU_UnitsActive pushBackUnique _x;
 		} foreach (units _garrisonGroup);
 		
@@ -383,6 +418,8 @@ while {ZAU_Loop} do {
 		
 		// Add to global list
 		ZAU_UnitsActive append units _patrolGroup;
+		
+		{ _x setSkill (missionNamespace getVariable ["ZAU_SetSkill", 0.3]) } forEach units _patrolGroup;
 		
 		{ _x addCuratorEditableObjects [units _patrolGroup, true] } forEach allCurators;
 		

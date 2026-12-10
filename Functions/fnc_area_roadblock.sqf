@@ -9,7 +9,7 @@ params [
 	["_forceLayout", -1]
 ];
 
-if (_centre isEqualTo [0,0,0]) exitWith { ["ERROR", format["Zone%1 - Invalid roadblock location: %1 (%2)", _zoneID, _centre]] call zmm_fnc_misc_logMsg };
+if (_centre isEqualTo [0,0,0]) exitWith { ["ERROR", format["Zone %1 - Invalid roadblock location: %1 (%2)", _zoneID, _centre]] call zmm_fnc_misc_logMsg };
 
 private _side = missionNamespace getVariable [format["ZMM_%1_EnemySide", _zoneID], EAST];
 private _locations = missionNamespace getVariable [ format[ "ZMM_%1_RoadLocs", _zoneID ], []]; // Takes too long to populate - Left blank
@@ -25,7 +25,7 @@ private _hmgArr = missionNamespace getVariable [format["ZMM_%1_Static",_side],[]
 
 if (_count == 0) then { _count = 1 };
 
-["DEBUG", format["Zone%1 - Creating Roadblocks: %2", _zoneID, _count]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Creating Roadblocks: %2", _zoneID, _count]] call zmm_fnc_misc_logMsg;
 
 // Populate Vehicles
 private _vehArr = _vehL;
@@ -101,7 +101,7 @@ private _buildingList = [
 	]
 ];
 
-["DEBUG", format["Zone%1 - Creating Roadblocks: %2 in %4 positions (%3m)", _zoneID, _count, _radius, count _locations]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Creating Roadblocks: %2 in %4 positions (%3m)", _zoneID, _count, _radius, count _locations]] call zmm_fnc_misc_logMsg;
 
 for "_i" from 1 to _count do {
 	if (count _locations == 0) exitWith {};
@@ -136,7 +136,7 @@ for "_i" from 1 to _count do {
 	private _list = _buildingList#_bID;
 	private _icon = "o_installation";
 	
-	["DEBUG", format["Zone%1 - Area Roadblock - Spawning: %4 of %5 - ID%2 at %3", _zoneID, _bID, _pos, _i, _count]] call zmm_fnc_misc_logMsg;
+	["DEBUG", format["Zone %1 - Area Roadblock - Spawning: %4 of %5 - ID%2 at %3", _zoneID, _bID, _pos, _i, _count]] call zmm_fnc_misc_logMsg;
 	
 	{
 		_x params ["_type", ["_class",""], ["_rel",[0,0,0]], ["_dir", 0], ["_flat", true]];
@@ -149,7 +149,7 @@ for "_i" from 1 to _count do {
 	for "_j" from 0 to (1 + random 3) do { _grpArr pushBack (selectRandom _menArr) };
 
 	private _tempGrp = [_key getPos [25, random 360], _side, _grpArr] call BIS_fnc_spawnGroup;
-	_tempGrp setGroupIdGlobal [format["ZMM_Z%1_G%2_ROAD", _zoneID, _i]];
+	_tempGrp setGroupIdGlobal [format["Z%1_G%2_ROAD", _zoneID, _i]];
 	[_tempGrp, getPos _key] call BIS_fnc_taskDefend;
 	_tempGrp deleteGroupWhenEmpty true;
 	_tempGrp spawn { sleep 5; _this enableDynamicSimulation true };

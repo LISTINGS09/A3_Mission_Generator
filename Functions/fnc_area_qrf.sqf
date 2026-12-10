@@ -73,38 +73,79 @@ if (_qrfType >= count _qrfTypes) then { _qrfType = 0 };
 
 // If set only create the trigger and exit.
 if _triggerOnly exitWith {
-	if ((missionNamespace getVariable [format['ZMM_%1_QRFTime', _zoneID], 600]) isEqualTo 0 || (missionNamespace getVariable [format['ZMM_%1_QRFWaves', _zoneID], 3]) isEqualTo 0)	exitWith {};
-	
-	_centre = missionNamespace getVariable [ format[ "ZMM_%1_Location", _zoneID ], [0,0,0]];
-	_radius = (getMarkerSize format["MKR_Z%1_MAX", _zoneID]) select 0;
-	_timeOut = (missionNamespace getVariable [format["ZMM_%1_QRFTime", _zoneID], 600]) / 2;
+	if ( (missionNamespace getVariable [format ["ZMM_%1_QRFTime", _zoneID], 600]) isEqualTo 0 || (missionNamespace getVariable [format ["ZMM_%1_QRFWaves", _zoneID], 3]) isEqualTo 0) exitWith {};
+
+	_centre = missionNamespace getVariable [ format ["ZMM_%1_Location", _zoneID], [0, 0, 0] ];
+	_radius = (getMarkerSize format ["MKR_Z%1_MAX", _zoneID]) select 0;
+	_timeOut = ( missionNamespace getVariable [ format ["ZMM_%1_QRFTime", _zoneID], 600 ] ) / 2;
+
 	_detectedTrg = createTrigger ["EmptyDetector", _centre, false];
-	
-	// No side defined, so active when players are near, otherwise allow stealth.
-	if (missionNamespace getVariable [format["ZMM_%1_enemySide", _zoneID], CIVILIAN] isEqualTo CIVILIAN) then {
+
+	[
+		"DEBUG",
+		format [
+			"Zone %1 - Creating QRF Trigger | Centre: %2 | Radius: %3 | Timeout: %4",
+			_zoneID,
+			_centre,
+			_radius,
+			_timeOut
+		]
+	] call zmm_fnc_misc_logMsg;
+
+	// TRIGGER ACTIVATION
+	// No enemy side defined, so activate when players are nearby.
+	// Otherwise, allow stealth detection based on the enemy side.
+	private _enemySide = missionNamespace getVariable [
+		format ["ZMM_%1_enemySide", _zoneID],
+		CIVILIAN
+	];
+
+	if (_enemySide isEqualTo CIVILIAN) then {
 		_detectedTrg setTriggerActivation ["ANYPLAYER", "PRESENT", false];
 	} else {
-		_detectedTrg setTriggerActivation ["ANYPLAYER", toUpper format["%1 D", (missionNamespace getVariable format["ZMM_%1_enemySide", _zoneID])], false];
+		_detectedTrg setTriggerActivation [
+			"ANYPLAYER",
+			toUpper format ["%1 D", _enemySide],
+			false
+		];
 	};
-	
-	_detectedTrg setTriggerTimeout [_timeOut, _timeOut, _timeOut, true];
-	_detectedTrg setTriggerArea [_radius, _radius, 0, false];
-	_detectedTrg setTriggerStatements ["this", format["
-		[
-			%1,
-			false, 
-			(missionNamespace getVariable ['ZMM_%1_QRFTime', %2]),
-			(missionNamespace getVariable ['ZMM_%1_QRFWaves', %3]),
-			%4,
-			%5
-		] spawn zmm_fnc_areaQRF; 
-		deleteVehicle TR_%1_QRFSpawn;", _zoneID, _delay, _waveMax, _qrfType, _diff], ""];
-	missionNamespace setVariable [format['TR_%1_QRFSpawn', _zoneID], _detectedTrg, true];
+
+	// TRIGGER SETTINGS
+	_detectedTrg setTriggerTimeout [ _timeOut, _timeOut, _timeOut, true ];
+	_detectedTrg setTriggerArea [ _radius, _radius, 0, false ];
+
+	// TRIGGER STATEMENTS
+	_detectedTrg setTriggerStatements [
+		"this",
+		format [
+			"
+				[
+					%1,
+					false,
+					(missionNamespace getVariable ['ZMM_%1_QRFTime', %2]),
+					(missionNamespace getVariable ['ZMM_%1_QRFWaves', %3]),
+					%4,
+					%5
+				] spawn zmm_fnc_areaQRF;
+
+				deleteVehicle (missionNamespace getVariable ['TR_%1_QRFSpawn', objNull]);
+			",
+			_zoneID,
+			_delay,
+			_waveMax,
+			_qrfType,
+			_diff
+		],
+		""
+	];
+
+	// STORE TRIGGER
+	missionNamespace setVariable [ format ["TR_%1_QRFSpawn", _zoneID], _detectedTrg, true ];
 };
 
 // Set Delay if incorrect.
 if (_delay < 1) then {
-	["DEBUG", format["Zone%1 - Delay was not set, defaulting to: %2", _zoneID, 300]] call zmm_fnc_misc_logMsg;
+	["DEBUG", format["Zone %1 - Delay was not set, defaulting to: %2", _zoneID, 300]] call zmm_fnc_misc_logMsg;
 	_delay = 300;
 };
 
@@ -459,6 +500,8 @@ if (_qrfType > 0) then {
 	};
 };
 
+// QRFSPAWN.SQF - MAIN CODE
+
 // Main Code Start
 private _instance = (missionNamespace getVariable ["ZQR_ZoneID", 0]) + 1;
 private _difficulty = if !(isNil "_diff") then { _diff } else { missionNamespace getVariable ["ZZM_Diff", missionNamespace getVariable ["f_param_ZMMDiff", 1]] };
@@ -467,6 +510,9 @@ private _difficulty = if !(isNil "_diff") then { _diff } else { missionNamespace
 if !(isNil "_zoneID") then { _instance = _zoneID } else { ZQR_ZoneID = _instance };
 
 missionNamespace setVariable [format["ZQR_%1_WaveMax", _instance], (_waveMax * _difficulty) max 3];
+missionNamespace setVariable [format["ZQR_%1_WaveDelay", _instance], _delay];
+missionNamespace setVariable [format["ZQR_%1_SpawnDist", _instance], _spawnDist];
+missionNamespace setVariable [format["ZQR_%1_Side", _instance], _side];
 
 // Convert passed destination
 switch (typeName _destination) do {
@@ -485,6 +531,14 @@ if (count (missionNamespace getVariable [format["ZMM_%1_Man",_side],[]]) == 0) t
 	["ERROR", format["No units in ZMM_%1_Man variable",_side]] call zmm_fnc_misc_logMsg 
 };
 
+// Set Marker (needs to be global so admins can custom spawn
+private _mkr = createMarker [format ["MKR_ZQR_%1", _instance], _destination];
+_mkr setMarkerPos _destination;
+_mkr setMarkerAlpha 0;
+_mkr setMarkerType "mil_dot";
+_mkr setMarkerColorLocal format["color%1", _side];
+_mkr setMarkerTextLocal format["QRF #%1", _instance];
+		
 // Position arrays
 private _safeMarkers = [];
 private _spawnAir = [];
@@ -580,87 +634,37 @@ for [{_i = 0}, {_i <= 360}, {_i = _i + 5}] do {
 	};
 };
 
-private _hasLand = count _spawnLand > 1;
-private _hasRoad = count _spawnRoad > 1;
-private _hasSea = count _spawnSea > 0;
-private _hasAir = count _spawnAir > 0;
-
 // DEBUG: Show Spawn Markers in local
 {
 	_x params ["_posType", "_mkrName", "_mkrText", "_mkrColor"];
 	{
-		private _mrkr = createMarkerLocal [format [_mkrName, _forEachIndex], _x];
+		private _mrkr = createMarkerLocal [format [_mkrName, _instance, _forEachIndex], _x];
 		_mrkr setMarkerPosLocal _x;
 		_mrkr setMarkerTypeLocal "mil_dot";
 		_mrkr setMarkerColorLocal _mkrColor;
-		_mrkr setMarkerTextLocal format[_mkrText,_forEachIndex];
+		_mrkr setMarkerTextLocal format[_mkrText, _instance, _forEachIndex];
 	} forEach _posType;
 } forEach [
-	[_spawnRoad, "mkr_qrf_road_%1", "R%1", "ColorYellow"]
-	,[_spawnLand, "mkr_qrf_land_%1", "L%1", "ColorOrange"]
-	,[_spawnHouse, "mkr_qrf_house_%1", "H%1", "ColorRed"]
-	,[_spawnSea, "mkr_qrf_water_%1", "W%1", "ColorBlue"]
-	,[_spawnAir, "mkr_qrf_air_%1", "A%1", "ColorWhite"]
-	,[_spawnAirFar, "mkr_qrf_airf_%1", "F%1", "ColorGreen"]
+	[_spawnRoad, "mkr_zqm_road_%1_%2", "R%1_%2", "ColorYellow"]
+	,[_spawnLand, "mkr_zqm_land_%1_%2", "L%1_%2", "ColorOrange"]
+	,[_spawnHouse, "mkr_zqm_house_%1_%2", "H%1_%2", "ColorRed"]
+	,[_spawnSea, "mkr_zqm_water_%1_%2", "W%1_%2", "ColorBlue"]
+	,[_spawnAir, "mkr_zqm_air_%1_%2", "A%1_%2", "ColorWhite"]
+	,[_spawnAirFar, "mkr_zqm_airf_%1_%2", "F%1_%2", "ColorGreen"]
 ];
 
-// Correct if no houses are avaliable
-if (count _spawnHouse == 0) then { _spawnHouse = _spawnLand };
-if (count _spawnAir == 0) then { _spawnAir = _spawnAirFar };
-if (count _spawnAirFar == 0) then { _spawnAirFar = _spawnAir };
+// Set Variables
+missionNamespace setVariable [format["ZQR_%1_Spawn_Air", _instance], _spawnAir];
+missionNamespace setVariable [format["ZQR_%1_Spawn_AirFar", _instance], _spawnAirFar];
+missionNamespace setVariable [format["ZQR_%1_Spawn_Sea", _instance], _spawnSea];
+missionNamespace setVariable [format["ZQR_%1_Spawn_Land", _instance], _spawnLand];
+missionNamespace setVariable [format["ZQR_%1_Spawn_Road", _instance], _spawnRoad];
+missionNamespace setVariable [format["ZQR_%1_Spawn_House", _instance], _spawnHouse];
 
-[_side] call zmm_fnc_misc_checkConfig;
+["DEBUG", format["[INIT] ZQR_ZoneID = %1", _instance]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["[INIT] ZQR_%1_WaveMax = %2", _instance, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3])]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["[INIT] ZQR_%1_WaveDelay = %2", _instance, _delay]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["[INIT] ZQR_%1 Spawns - Air: %2 | Sea: %3 | Land: %4 | Road: %5 | House: %6", _instance, count _spawnAir, count _spawnSea, count _spawnLand, count _spawnRoad, count _spawnHouse]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["[INIT] ZQR_%1_Stop = %2", _instance, false]] call zmm_fnc_misc_logMsg;
 
-// MAIN
-// Spawn waves.
-for [{_wave = 1}, {_wave <= (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3])}, {_wave = _wave + 1}] do {
-	missionNamespace setVariable [format["ZQR_%1_Wave", _instance], _wave];
-	missionNamespace setVariable [format["ZQR_%1_Count", _instance], 0];	
-	
-	// Stop spawns if no-one is nearby.
-	if (({ _destination distance2D _x < (_spawnDist + 1000) } count (switchableUnits + playableUnits)) isEqualTo 0 && isMultiplayer) exitWith {
-		["DEBUG", format["Wave %1 - Aborted - No players within %2 meters!", _wave, _spawnDist + 1000]] call zmm_fnc_misc_logMsg;
-	};
-	
-	private  _waveInfo = [];
-	if (isNil "_ZMMwaveInfo") then {
-		// Hardcoded Varaible for all waves
-		if (count (missionNamespace getVariable ["ZQR_WaveDetail",missionNamespace getVariable [format["ZQR_%1_WaveDetail", _instance], []]]) > 0) then {
-			private _waveDetail = missionNamespace getVariable ["ZQR_WaveDetail",missionNamespace getVariable [format["ZQR_%1_WaveDetail", _instance], []]];
-			_waveInfo = _waveDetail select ((_wave - 1) min (count _waveDetail - 1));
-		} else {
-			// Dynamically Generated per Wave
-			_waveInfo = [_wave, _side, _hasLand, _hasRoad, _hasSea, _hasAir] call zmm_fnc_qrf_createWave;
-		};
-	} else {
-		["DEBUG", format["QRF Zone %1 - Selected %1", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), count _waveInfo, _waveInfo]] call zmm_fnc_misc_logMsg;
-	
-		// Hardcoded Varaible for all waves (via ZMM)
-		_waveInfo = _ZMMwaveInfo select ((_wave - 1) min (count _ZMMwaveInfo - 1))
-	};
-	
-	["INFO", format["Zone %1 QRF Wave %2/%3 - Starting %4 Attack Groups: %5", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), count _waveInfo, _waveInfo]] call zmm_fnc_misc_logMsg;
-	
-	//["DEBUG", format["Starting Zone %1 - Wave %2/%3 - %4 %5", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), _side, _waveInfo]] call zmm_fnc_misc_logMsg;
-	{
-		_x params ["_location","_object"];
-		
-		["INFO", format["Zone %1 QRF Wave %2/%3 - Spawning %4 (%5)", _instance, _wave, (missionNamespace getVariable [format["ZQR_%1_WaveMax", _instance], 3]), _location, _object]] call zmm_fnc_misc_logMsg;
-	
-		switch (toLower _location) do {
-			case "air": { [_instance, _destination, _spawnAir, _side, _object, 1000] call zmm_fnc_qrf_spawnGroup };
-			case "cas": { [_instance, _destination, _spawnAirFar, _side, _object, 1000] call zmm_fnc_qrf_spawnGroup };
-			case "drop": { [_instance, _destination, _spawnAir, _side, _object] call zmm_fnc_qrf_spawnPara };
-			case "house": { [_instance, _destination, _spawnHouse, _side, _object, 200] call zmm_fnc_qrf_spawnGroup };
-			case "land": { [_instance, _destination, _spawnLand, _side, _object, 500] call zmm_fnc_qrf_spawnGroup };
-			case "road": { [_instance, _destination, _spawnRoad, _side, _object, 500] call zmm_fnc_qrf_spawnGroup };
-			case "sea": { [_instance, _destination, _spawnSea, _side, _object, 800] call zmm_fnc_qrf_spawnGroup };
-			default { ["ERROR", format["QRF Wave %1 - Invalid Spawn Location Type (%2)", _wave, _location]] call zmm_fnc_misc_logMsg };
-		};
-		
-		sleep 5;
-	} forEach _waveInfo;
-	
-	_tNextWave = time + _delay;	
-	waitUntil {sleep 10; time > _tNextWave};
-};
+[_instance] spawn zmm_fnc_qrf_waveLoop;

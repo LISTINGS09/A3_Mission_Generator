@@ -4,8 +4,8 @@ switch (missionNamespace getVariable ["f_param_factionWest",-1]) do {
 		// WEST - NATO
 		ZMM_WEST_FactionName = "NATO (Arid)";
 		ZMM_WEST_Flag = ["Flag_NATO_F", "\A3\Data_F\Flags\Flag_NATO_CO.paa"];
-		ZMM_WEST_Man = ["B_Soldier_F","B_soldier_LAT_F","B_Soldier_F","B_soldier_AR_F","B_Soldier_F","B_Soldier_TL_F","B_Soldier_F",selectRandom["B_Soldier_AA_F","B_Soldier_AT_F"]];
-		ZMM_WEST_Truck = [configFile >> "CfgGroups" >> "West" >> "BLU_F" >> "Motorized" >> "BUS_MotInf_Reinforce"];
+		ZMM_WEST_Man = ["B_Soldier_F","B_soldier_LAT_F","B_Soldier_F","B_soldier_AR_F","B_Soldier_F","B_Soldier_TL_F","B_Soldier_F","B_Soldier_AA_F","B_Soldier_F","B_Soldier_AT_F","B_Soldier_F"];
+		ZMM_WEST_Truck = ["B_Truck_01_transport_F","B_Truck_01_covered_F","B_Pickup_rf"];
 		ZMM_WEST_Util = ["B_Truck_01_ammo_F","B_Truck_01_fuel_F","B_Truck_01_Repair_F"];
 		ZMM_WEST_Light = ["B_MRAP_01_gmg_F","B_MRAP_01_hmg_F","B_LSV_01_armed_F"];
 		ZMM_WEST_Medium = ["B_APC_Wheeled_01_cannon_F","B_APC_Tracked_01_rcws_F"];
@@ -21,8 +21,8 @@ switch (missionNamespace getVariable ["f_param_factionWest",-1]) do {
 		// WEST - NATO TANOA
 		ZMM_WEST_FactionName = "NATO (Jungle)";
 		ZMM_WEST_Flag = ["Flag_NATO_F", "\A3\Data_F\Flags\Flag_NATO_CO.paa"];
-		ZMM_WEST_Man = ["B_T_Soldier_F","B_T_soldier_LAT_F","B_T_Soldier_F","B_T_soldier_AR_F","B_T_Soldier_F","B_T_Soldier_TL_F","B_T_Soldier_F",selectRandom["B_T_Soldier_AA_F","B_T_Soldier_AT_F"]];
-		ZMM_WEST_Truck = [configFile >> "CfgGroups" >> "West" >> "BLU_T_F" >> "Motorized" >> "B_T_MotInf_Reinforcements"];
+		ZMM_WEST_Man = ["B_T_Soldier_F","B_T_soldier_LAT_F","B_T_Soldier_F","B_T_soldier_AR_F","B_T_Soldier_F","B_T_Soldier_TL_F","B_T_Soldier_F","B_T_Soldier_AA_F","B_T_Soldier_F","B_T_Soldier_AT_F","B_T_Soldier_F"];
+		ZMM_WEST_Truck = ["B_T_Pickup_rf","B_T_Truck_01_covered_F","B_T_Truck_01_transport_F"];
 		ZMM_WEST_Util = ["B_T_Truck_01_medical_F","B_T_Truck_01_fuel_F","B_T_Truck_01_Repair_F","B_T_Truck_01_ammo_F"];
 		ZMM_WEST_Light = ["B_T_MRAP_01_gmg_F","B_T_MRAP_01_hmg_F","B_T_LSV_01_AT_F","B_T_LSV_01_armed_F"];
 		ZMM_WEST_Medium = [["B_T_AFV_Wheeled_01_up_cannon_F","[_grpVeh,false,['showCamonetTurret',0.3,'showCamonetHull',0.5]] call BIS_fnc_initVehicle;"],["B_T_APC_Wheeled_01_cannon_F","[_grpVeh,false,['showCamonetTurret',0.3,'showCamonetHull',0.5,'showSLATHull',0.6,'showSLATTurret',0.3]] call BIS_fnc_initVehicle;"],["B_T_APC_Tracked_01_rcws_F","[_grpVeh,false,['showCamonetHull',0.3]] call BIS_fnc_initVehicle;"]];
@@ -37,7 +37,7 @@ switch (missionNamespace getVariable ["f_param_factionWest",-1]) do {
 		// WEST - NATO WOODLAND
 		ZMM_WEST_FactionName = "NATO (Woodland)";
 		ZMM_WEST_Flag = ["Flag_NATO_F", "\A3\Data_F\Flags\Flag_NATO_CO.paa"];
-		ZMM_WEST_Man = ["B_W_Soldier_F","B_W_soldier_AR_F","B_W_Soldier_F","B_W_Soldier_TL_F","B_W_Soldier_F","B_W_Soldier_LAT2_F","B_W_Soldier_F",selectRandom["B_W_Soldier_AA_F","B_W_Soldier_AT_F"]];
+		ZMM_WEST_Man = ["B_W_Soldier_F","B_W_soldier_AR_F","B_W_Soldier_F","B_W_Soldier_TL_F","B_W_Soldier_F","B_W_Soldier_LAT2_F","B_W_Soldier_F","B_W_Soldier_AA_F","B_W_Soldier_F","B_W_Soldier_AT_F","B_W_Soldier_F"];
 		ZMM_WEST_Truck = ["B_T_Truck_01_covered_F"];
 		ZMM_WEST_Util = ["B_T_Truck_01_medical_F","B_T_Truck_01_fuel_F","B_T_Truck_01_Repair_F","B_T_Truck_01_ammo_F"];
 		ZMM_WEST_Light = ["B_T_MRAP_01_gmg_F","B_T_MRAP_01_hmg_F","B_T_LSV_01_AT_F","B_T_LSV_01_armed_F"];
@@ -89,7 +89,7 @@ switch (missionNamespace getVariable ["f_param_factionEast",-1]) do {
 		// EAST - CSAT (URBAN)
 		ZMM_EAST_FactionName = "CSAT (Urban)";
 		ZMM_EAST_Flag = ["Flag_CSAT_F", "\A3\Data_F\Flags\Flag_CSAT_CO.paa"];
-		ZMM_EAST_Man = ["O_SoldierU_F","O_soldierU_LAT_F","O_SoldierU_F","O_SoldierU_SL_F","O_soldierU_F","O_Urban_HeavyGunner_F","O_soldierU_F",selectRandom["O_soldierU_AA_F","O_soldierU_AT_F"]];
+		ZMM_EAST_Man = ["O_SoldierU_F","O_soldierU_LAT_F","O_SoldierU_F","O_SoldierU_SL_F","O_soldierU_F","O_Urban_HeavyGunner_F","O_soldierU_F","O_soldierU_AA_F","O_soldierU_F","O_soldierU_AT_F","O_soldierU_F"];
 		ZMM_EAST_Truck = ["O_Truck_02_transport_F"];
 		ZMM_EAST_Util = ["O_Truck_02_Ammo_F","O_Truck_02_fuel_F","O_Truck_02_box_F"];
 		ZMM_EAST_Light = ["O_MRAP_02_hmg_F","O_LSV_02_armed_F"];
@@ -105,8 +105,8 @@ switch (missionNamespace getVariable ["f_param_factionEast",-1]) do {
 		// EAST - CSAT TANOA
 		ZMM_EAST_FactionName = "CSAT (Jungle)";
 		ZMM_EAST_Flag = ["Flag_CSAT_F", "\A3\Data_F\Flags\Flag_CSAT_CO.paa"];
-		ZMM_EAST_Man = ["O_T_Soldier_F","O_T_Soldier_LAT_F","O_T_Soldier_F","O_T_Soldier_GL_F","O_T_Soldier_F","O_T_Soldier_AR_F","O_T_Soldier_F",selectRandom["O_T_Soldier_AA_F","O_T_Soldier_AT_F"]];
-		ZMM_EAST_Truck = [configFile >> "CfgGroups" >> "East" >> "OPF_T_F" >> "Motorized_MTP" >> "O_T_MotInf_Reinforcements"];
+		ZMM_EAST_Man = ["O_T_Soldier_F","O_T_Soldier_LAT_F","O_T_Soldier_F","O_T_Soldier_GL_F","O_T_Soldier_F","O_T_Soldier_AR_F","O_T_Soldier_F","O_T_Soldier_AA_F","O_T_Soldier_F","O_T_Soldier_AT_F","O_T_Soldier_F"];
+		ZMM_EAST_Truck = ["O_T_Pickup_rf","O_T_Truck_03_transport_ghex_F","O_T_Truck_03_covered_ghex_F","O_T_Truck_02_transport_F","O_T_Truck_02_F"];
 		ZMM_EAST_Util = ["O_T_Truck_02_Ammo_F","O_T_Truck_02_fuel_F","O_T_Truck_02_box_F"];
 		ZMM_EAST_Light = ["O_T_MRAP_02_hmg_ghex_F","O_T_LSV_02_armed_F"];
 		ZMM_EAST_Medium = [["O_T_APC_Wheeled_02_rcws_v2_ghex_F","[_grpVeh,false,['showCamonetHull',0.5,'showSLATHull',0.5]] call BIS_fnc_initVehicle;"],["O_T_APC_Tracked_02_cannon_ghex_F","[_grpVeh,false,['showSLATHull',0.5]] call BIS_fnc_initVehicle;"]];
@@ -154,8 +154,8 @@ switch (missionNamespace getVariable ["f_param_factionEast",-1]) do {
 		// EAST - CSAT
 		ZMM_EAST_FactionName = "CSAT (Desert)";
 		ZMM_EAST_Flag = ["Flag_CSAT_F", "\A3\Data_F\Flags\Flag_CSAT_CO.paa"];
-		ZMM_EAST_Man = ["O_Soldier_F","O_Soldier_LAT_F","O_Soldier_F","O_Soldier_GL_F","O_Soldier_F","O_Soldier_AR_F","O_Soldier_F",selectRandom["O_Soldier_AA_F","O_Soldier_AT_F"]];
-		ZMM_EAST_Truck = [configFile >> "CfgGroups" >> "East" >> "OPF_F" >> "Motorized_MTP" >> "OIA_MotInf_Reinforce"];
+		ZMM_EAST_Man = ["O_Soldier_F","O_Soldier_LAT_F","O_Soldier_F","O_Soldier_GL_F","O_Soldier_F","O_Soldier_AR_F","O_Soldier_F","O_Soldier_AA_F","O_Soldier_F","O_Soldier_AT_F","O_Soldier_F"];
+		ZMM_EAST_Truck = ["O_Truck_03_covered_F","O_Truck_03_transport_F","O_Truck_02_transport_F","O_Truck_02_covered_F","O_Pickup_rf"];
 		ZMM_EAST_Util = ["O_Truck_02_Ammo_F","O_Truck_02_fuel_F","O_Truck_02_box_F"];
 		ZMM_EAST_Light = ["O_MRAP_02_hmg_F","O_LSV_02_armed_F"];
 		ZMM_EAST_Medium = [["O_APC_Wheeled_02_rcws_v2_F","[_grpVeh,false,['showCamonetHull',0.5,'showSLATHull',0.5]] call BIS_fnc_initVehicle;"],["O_APC_Tracked_02_cannon_F","[_grpVeh,false,['showSLATHull',0.5]] call BIS_fnc_initVehicle;"]];
@@ -174,8 +174,8 @@ switch (missionNamespace getVariable ["f_param_factionGuer",-1]) do {
 		// GUER - AAF
 		ZMM_GUER_FactionName = "AAF";
 		ZMM_GUER_Flag = ["Flag_AAF_F", "\A3\Data_F_Exp\Flags\Flag_AAF_CO.paa"];
-		ZMM_GUER_Man = ["I_Soldier_F","I_Soldier_LAT2_F","I_Soldier_F","I_Soldier_GL_F","I_Soldier_F","I_Soldier_AR_F","I_Soldier_F",selectRandom["I_Soldier_AA_F","I_Soldier_AT_F"]];
-		ZMM_GUER_Truck = [configFile >> "CfgGroups" >> "Indep" >> "IND_F" >> "Motorized" >> "HAF_MotInf_Reinforce"];
+		ZMM_GUER_Man = ["I_Soldier_F","I_Soldier_LAT2_F","I_Soldier_F","I_Soldier_GL_F","I_Soldier_F","I_Soldier_AR_F","I_Soldier_F","I_Soldier_AA_F","I_Soldier_F","I_Soldier_AT_F","I_Soldier_F"];
+		ZMM_GUER_Truck = ["I_Pickup_rf","I_Truck_02_transport_F","I_Truck_02_covered_F"];
 		ZMM_GUER_Util = ["I_Truck_02_fuel_F","I_Truck_02_ammo_F","I_Truck_02_medical_F","I_Truck_02_box_F","I_Truck_02_MRL_F"];
 		ZMM_GUER_Light = ["I_MRAP_03_hmg_F","I_MRAP_03_gmg_F","I_LT_01_cannon_F"];
 		ZMM_GUER_Medium = ["I_APC_Wheeled_03_cannon_F","I_APC_tracked_03_cannon_F"];
@@ -206,8 +206,8 @@ switch (missionNamespace getVariable ["f_param_factionGuer",-1]) do {
 		// GUER - LDF
 		ZMM_GUER_FactionName = "LDF";
 		ZMM_GUER_Flag = ["Flag_EAF_F", "\a3\Data_F_Enoch\Flags\flag_EAF_CO.paa"];
-		ZMM_GUER_Man = ["I_E_Soldier_F","I_E_Soldier_LAT2_F","I_E_Soldier_F","I_E_Soldier_AR_F","I_E_Soldier_F","I_E_Soldier_TL_F","I_E_Soldier_F",selectRandom["I_E_Soldier_AA_F","I_E_Soldier_AT_F"]];
-		ZMM_GUER_Truck = [configFile >> "CfgGroups" >> "Indep" >> "IND_E_F" >> "Motorized" >> "I_E_MotInf_Reinforcements"];
+		ZMM_GUER_Man = ["I_E_Soldier_F","I_E_Soldier_LAT2_F","I_E_Soldier_F","I_E_Soldier_AR_F","I_E_Soldier_F","I_E_Soldier_TL_F","I_E_Soldier_F","I_E_Soldier_AA_F","I_E_Soldier_F","I_E_Soldier_AT_F","I_E_Soldier_F"];
+		ZMM_GUER_Truck = ["I_E_Offroad_01_F","I_E_Pickup_rf","I_E_Truck_02_transport_F","I_E_Truck_02_F","I_E_Van_02_transport_F"];
 		ZMM_GUER_Util = ["I_E_Truck_02_Box_F","I_E_Truck_02_fuel_F","I_E_Truck_02_Ammo_F"];
 		ZMM_GUER_Light = ["B_T_MRAP_01_hmg_F","B_T_MRAP_01_gmg_F"];
 		ZMM_GUER_Medium = [["I_LT_01_cannon_F","[_grpVeh,['Indep_Olive',1],['showCamonetHull',0.6,'showSLATHull',0.2]] call BIS_fnc_initVehicle;"],["I_E_APC_tracked_03_cannon_F","[_grpVeh,['EAF_01',1],['showCamonetHull',0.6,'showCamonetTurret',0.4]] call BIS_fnc_initVehicle;"]];

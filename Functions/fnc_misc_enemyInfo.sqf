@@ -6,7 +6,7 @@ params [["_zoneID", 0]];
 private _centre = missionNamespace getVariable [format["ZMM_%1_Location", _zoneID], [0,0,0]];
 private _side = missionNamespace getVariable [format["ZMM_%1_EnemySide", _zoneID], EAST];
 
-//["DEBUG", format["Zone%1 - Creating Garrison: %2 units (%3 positions)", _zoneID, _enemyCount, count _bPos]] call zmm_fnc_logMsg;
+//["DEBUG", format["Zone %1 - Creating Garrison: %2 units (%3 positions)", _zoneID, _enemyCount, count _bPos]] call zmm_fnc_logMsg;
 
 if (getMarkerColor format["MKR_%1_MAX", _zoneID] == "") exitWith { systemChat "No Intel!"; };
 

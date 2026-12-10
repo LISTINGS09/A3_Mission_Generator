@@ -19,18 +19,29 @@
 //
 //	  _nul = [this,"UPSZ","RANDOM"] execVM "scripts\UPS\UPS_Lite.sqf";
 //
-ZUP_version = 2.6;
+ZAI_version = 2.7;
 if !isServer exitWith {};
 
-// Global Script Variables
-_cycle = 20; 		// Script Cycle Time (seconds)
-_safeDist = 200; 	// How far to move when under attack in meters
-_closeEnough = 50; 	// WP Completion Radius
-_shareDist = 400; 	// AI Comms Range in meters
-_alertTime = 300; 	// AI Alert after spotting enemy
-_artyTime = 300;	// Arty delay between firing
-_artySafeDist = 100;// Arty won't engage if many friendlies in this range
-_artyChance = 0.3;	// Arty chance to request
+// Global UPS Configuration
+{
+	_x params ["_var", "_default"];
+	if (isNil _var) then { missionNamespace setVariable [_var, _default, true] };
+} forEach [
+	["ZAI_Cycle", 		20],
+	["ZAI_SafeDist",    200],
+	["ZAI_CloseEnough", 50],
+	["ZAI_ShareDist",   400],
+	["ZAI_AlertTime",   300],
+	["ZAI_ArtyTime",    300],
+	["ZAI_ArtySafeDist",100],
+	["ZAI_ArtyChance",  0.3]
+];
+
+// Debugging
+if (isNil "ZAI_Debug") then {
+	ZAI_Debug = !isMultiplayer;
+};
+
 _unitSkill = [['aimingAccuracy',0.2],['aimingShake',0.15],['aimingSpeed',0.05],['commanding',1],['courage',1],['general',1],['reloadSpeed',1],['spotDistance',1],['spotTime',0.85]]; // Average AI
 
 if (isNil "ZAI_Debug") then { ZAI_Debug = !isMultiplayer }; // Disable debug mode if not set
@@ -94,7 +105,7 @@ _minDist = (_areaSize#0 + _areaSize#1) / 4;
 sleep 3 + random 3;
 
 // Update instance counter.
-missionNamespace setVariable ["ZAI_ID", (missionNamespace getVariable ["ZAI_ID", 0]) + 1];
+missionNamespace setVariable ["ZAI_ID", (missionNamespace getVariable ["ZAI_ID", 0]) + 1, true];
 
 if (isNil "_grp") exitWith { ["ERROR", format["Invalid Group or Object %1", _grp]] call _ZAI_fnc_LogMsg };
 if (_grp isEqualType objNull) then { _grp = group _grp };
@@ -103,7 +114,7 @@ if ((_grp getVariable ["ZAI_ID", -1]) > 0) exitWith { ["ERROR", format["UPS Alre
 
 // give this group a unique index
 _grpIDx = str ZAI_ID;
-_grp setVariable ["ZAI_ID", ZAI_ID];
+_grp setVariable ["ZAI_ID", ZAI_ID, true];
 _grp setVariable ["ZAI_AREA", _areaName];
 
 missionNamespace setVariable [format ["ZAI_%1_%2", side _grp, _grpIDx], _grp];
@@ -379,12 +390,22 @@ _grp deleteGroupWhenEmpty TRUE; // Don't keep the group when empty.
 
 // ************************************************ MAIN LOOP ************************************************
 
-_currCycle = _cycle;
+_currCycle = missionNamespace getVariable ["ZAI_Cycle", 20];
 
 while {
 	!isNull _grp &&
 	{alive _x} count units _grp > 0
 } do {
+	// Refresh global configuration (supports live admin changes)
+	_cycle       = missionNamespace getVariable ["ZAI_Cycle", 20];
+	_safeDist    = missionNamespace getVariable ["ZAI_SafeDist", 200];
+	_closeEnough = missionNamespace getVariable ["ZAI_CloseEnough", 50];
+	_shareDist   = missionNamespace getVariable ["ZAI_ShareDist", 400];
+	_alertTime   = missionNamespace getVariable ["ZAI_AlertTime", 300];
+	_artyTime    = missionNamespace getVariable ["ZAI_ArtyTime", 300];
+	_artySafeDist = missionNamespace getVariable ["ZAI_ArtySafeDist", 100];
+	_artyChance  = missionNamespace getVariable ["ZAI_ArtyChance", 0.3];
+
 	private _grpUnits = units _grp;
 	if (isNil "_grp") exitWith { ["DEBUG", format["[%1] Exiting - Null Group", _grpIDx]] call _ZAI_fnc_LogMsg }; // Group was deleted?
 	if (_grpUnits select { alive _x && !(_x getVariable ["ACE_isUnconscious", false]) } isEqualTo []) exitWith { ["DEBUG", format["[%1] Exiting - All dead or down!", _grpIDx]] call _ZAI_fnc_LogMsg; }; // No-one is alive.
@@ -654,8 +675,11 @@ while {
 				};
 				
 				
-				if (_tries > 25) exitWith { 
-					["WARNING", format["[%1] Tried %2 times to find WP [%3]",_grpIDx, _tries, _grpType]] call _ZAI_fnc_LogMsg;
+				if (_tries > 25) exitWith {
+					if (_grp getVariable ["ZAI_Warned", false]) then {
+						["WARNING", format["[%1] Tried %2 times to find WP [%3]",_grpIDx, _tries, _grpType]] call _ZAI_fnc_LogMsg;
+						_grp setVariable ["ZAI_Warned", true];
+					};
 					_newGrpPos = _tempPos
 				};
 				
@@ -885,10 +909,7 @@ while {
 		// Choose a single bearing for the spotting rounds and walking barrage.
 		private _artyBearing = random 360;
 
-		// ---------------------------------------------------------
 		// SPOTTING AMMUNITION
-		// ---------------------------------------------------------
-
 		private _signalAmmo = "";
 
 		private _smokeAmmo = _artyAmmo select {
@@ -965,13 +986,9 @@ while {
 		};
 
 		// Allow time for spotting rounds to land before the main barrage.
-		sleep (30 + random 30);
+		sleep (5 + random 30);
 
-		// ---------------------------------------------------------
-		// WALKING BARRAGE
-		// ---------------------------------------------------------
-
-		// Fire progressively closer to the target.
+		// WALKING BARRAGE- Fire progressively closer to the target.
 		private _artyWalkDistances = [150, 110, 75, 45, 20, 0];
 
 		{
@@ -1013,7 +1030,6 @@ while {
 
 			// Irregular firing intervals.
 			sleep (5 + random 7);
-
 		} forEach _artyWalkDistances;
 
 		// Restore ammunition as in the original script.
@@ -1025,7 +1041,6 @@ while {
 		] call _ZAI_fnc_LogMsg;
 	};
 	
-	// ***************************
 	// Check for stuck AI and attempt staged recovery.
 	if (
 		!_isStatic &&
@@ -1066,10 +1081,7 @@ while {
 			{_currentPos distance2D _destination > _closeEnough}
 		);
 
-		// -----------------------------------------------------
-		// STAGE 1: Clear redundant waypoints and reissue movement.
-		// Trigger: approximately 60 seconds without meaningful movement.
-		// -----------------------------------------------------
+		// STAGE 1: Clear redundant waypoints and reissue movement. Trigger: approximately 60 seconds without meaningful movement.
 		if (_lastCount == 3 && _hasDestination) then {
 
 			[
@@ -1097,10 +1109,7 @@ while {
 			_grpLeader doMove _destination;
 		};
 
-		// -----------------------------------------------------
-		// STAGE 2: Attempt a local recovery.
-		// Trigger: approximately 100 seconds without movement.
-		// -----------------------------------------------------
+		// STAGE 2: Attempt a local recovery. Trigger: approximately 100 seconds without movement.
 		if (_lastCount == 5 && _hasDestination) then {
 
 			[

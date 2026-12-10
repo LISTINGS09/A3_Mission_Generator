@@ -27,7 +27,7 @@ private _hmgArr = missionNamespace getVariable [format["ZMM_%1_Static",_side],[]
 
 if (_count == 0) then { _count = 1 };
 
-["DEBUG", format["Zone%1 - Creating Site: Count %2 at %3%4", _zoneID, _count, _centre, [""," [FORCED]"] select _forcePos]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Creating Site: Count %2 at %3%4", _zoneID, _count, _centre, [""," [FORCED]"] select _forcePos]] call zmm_fnc_misc_logMsg;
 
 private _vehArr = [];
 if (count _vehL > 1) then { _vehArr append _vehL; _vehArr append _vehL; }; // Common
@@ -1064,7 +1064,7 @@ private _buildingList = [
 	]
 ];
 
-["DEBUG", format["Zone%1 - Creating Site: %2 in %3 positions (%4 types)", _zoneID, _count, count _locations, count _buildingList]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Creating Site: %2 in %3 positions (%4 types)", _zoneID, _count, count _locations, count _buildingList]] call zmm_fnc_misc_logMsg;
 
 for "_i" from 1 to _count do {	
 	if (count _locations == 0) exitWith { _centre = [] };
@@ -1084,7 +1084,7 @@ for "_i" from 1 to _count do {
 	_bID = if (_forceLayout >= 0 && _forceLayout < count _buildingList) then { _forceLayout } else { floor random count _buildingList };
 	(_buildingList#_bID) params ["_icon", "_buildingObjects"];
 	
-	["DEBUG", format["Zone%1 - Area Site - Spawning: %5 of %6 - ID%2 (%3) at %4", _zoneID, _bID, _icon, _pos, _i, _count]] call zmm_fnc_misc_logMsg;
+	["DEBUG", format["Zone %1 - Area Site - Spawning: %5 of %6 - ID%2 (%3) at %4", _zoneID, _bID, _icon, _pos, _i, _count]] call zmm_fnc_misc_logMsg;
 
 	{
 		_x params ["_type", ["_class",""], ["_rel",[0,0,0]], ["_dir", 0], ["_flat", true]];
@@ -1097,7 +1097,7 @@ for "_i" from 1 to _count do {
 	for "_j" from 0 to (1 + random 3) do { _grpArr pushBack (selectRandom _enemyMen) };
 
 	private _tempGrp = [_key getPos [15, random 360], _side, _grpArr] call BIS_fnc_spawnGroup;
-	_tempGrp setGroupIdGlobal [format["ZMM_Z%1_G%2_SITE", _zoneID, _i]];
+	_tempGrp setGroupIdGlobal [format["Z%1_G%2_SITE", _zoneID, _i]];
 	[_tempGrp, getPos _key] call BIS_fnc_taskDefend;
 	_tempGrp deleteGroupWhenEmpty true;
 	_tempGrp spawn { sleep 5; _this enableDynamicSimulation true };

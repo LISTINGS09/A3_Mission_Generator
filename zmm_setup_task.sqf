@@ -51,7 +51,7 @@ private _objectives = if (_filterTask != "") then {
 	
 // If we've no objectives, exit
 if (count _objectives == 0) exitWith { 
-	["ERROR", format["Zone%1 - No objectives (%2, %3)", _zoneID, _locName, _centre]] call zmm_fnc_misc_logMsg;
+	["ERROR", format["Zone %1 - No objectives (%2, %3)", _zoneID, _locName, _centre]] call zmm_fnc_misc_logMsg;
 	false
 };
 
@@ -96,7 +96,7 @@ if (count _overWrite > 0) then {
 	if !_roadblock then { missionNamespace setVariable [format[ "ZMM_%1_Roadblocks", _zoneID ], 0] };	
 };
 
-["DEBUG", format["Zone%1 - Setup Task - Compiling Script '%2' script '%3'", _zoneID, _argument, _script]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Setup Task - Compiling Script '%2' script '%3'", _zoneID, _argument, _script]] call zmm_fnc_misc_logMsg;
 
 private _handle = _argument spawn compile preprocessFileLineNumbers format["%1\tasks\%2", ZMM_FolderLocation, _script];
 

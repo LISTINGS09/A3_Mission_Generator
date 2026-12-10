@@ -20,7 +20,7 @@ private _doSupport = missionNamespace getVariable [ format[ "ZMM_%1_Supports", _
 private _doQRF = missionNamespace getVariable ["ZZM_QRF", 1] == 1;
 private _doIED = missionNamespace getVariable [ format["ZMM_%1_IEDs", _zoneID], 0] > 0 && missionNamespace getVariable ["ZZM_IED", 1] == 1;
 
-["DEBUG", format["Zone%1 - Setup Populate - %2 %3 [%4%5%6%7]", _zoneID, _locType, _forceTask, ["","+Patrols"] select _doPatrols, ["","+Garrison"] select _doGarrison, ["","+Roadblock"] select _doRoadblock, ["","+Support"] select _doSupport, ["","+QRF"] select _doQRF]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Setup Populate - %2 %3 [%4%5%6%7]", _zoneID, _locType, _forceTask, ["","+Patrols"] select _doPatrols, ["","+Garrison"] select _doGarrison, ["","+Roadblock"] select _doRoadblock, ["","+Support"] select _doSupport, ["","+QRF"] select _doQRF]] call zmm_fnc_misc_logMsg;
 
 // Populate the area
 if _doPatrols then { [_zoneID, _locType] call zmm_fnc_areaPatrols };

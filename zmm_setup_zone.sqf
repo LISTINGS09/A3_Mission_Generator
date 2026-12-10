@@ -26,7 +26,7 @@ missionNamespace setVariable [format["ZMM_%1_Type", _zoneID], [_orgType, _locTyp
 private _side = [ _pos, _radius * 5] call zmm_fnc_misc_findEnemySide;
 missionNamespace setVariable [format["ZMM_%1_EnemySide", _zoneID], _side]; // Set Side
 
-["DEBUG", format["Zone%1 - Setup Zone - Creating [%2] %6 (%3) %4 TR:%5m [%7]", _zoneID, _side, _locType, _pos, _triggerRadius, _locName, _forceTask]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Setup Zone - Creating [%2] %6 (%3) %4 TR:%5m [%7]", _zoneID, _side, _locType, _pos, _triggerRadius, _locName, _forceTask]] call zmm_fnc_misc_logMsg;
 
 private _difficulty = missionNamespace getVariable ["ZZM_Diff", 1];
 
@@ -69,7 +69,7 @@ missionNamespace setVariable [format[ "ZMM_%1_QRFTime", _zoneID ], _zoneQRFTime 
 missionNamespace setVariable [format[ "ZMM_%1_QRFWaves", _zoneID ], _zoneQRFWaves ];
 missionNamespace setVariable [format[ "ZMM_%1_IEDs", _zoneID ], _zoneIEDs];
 
-["DEBUG", format["Zone%1 - Setup Zone - %2 (Level %9) - %3%4%5%6%7%8", _zoneID, _locType, _side,
+["DEBUG", format["Zone %1 - Setup Zone - %2 (Level %9) - %3%4%5%6%7%8", _zoneID, _locType, _side,
 		if (_zoneGarrison > 0) then { " Garrison:" + str _zoneGarrison } else { "" },
 		if (_zoneRoadblocks > 0) then { " Roadblock:" + str _zoneRoadblocks } else { "" },
 		if (_zoneSupport > 0) then { " Supports:" + str _zoneSupport } else { "" },
@@ -197,7 +197,7 @@ missionNamespace setVariable [ format[ "ZMM_%1_Roadblocks", _zoneID ], _zoneRoad
 if (isNil "ZMM_LocationMarkerList") then { ZMM_LocationMarkerList = [] };
 ZMM_LocationMarkerList pushBack format["MKR_Z%1_LOC", _zoneID];
 
-["DEBUG", format["Zone%1 - Setup Zone - Completed [%2] - BLDS:%3 FLAT:%4 SUPP: %5 ROAD:%6", _zoneID, _side, count _zoneBuildings, count _zoneFlatPos, count _zoneSuppPos, count _zoneRoads]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Setup Zone - Completed [%2] - BLDS:%3 FLAT:%4 SUPP: %5 ROAD:%6", _zoneID, _side, count _zoneBuildings, count _zoneFlatPos, count _zoneSuppPos, count _zoneRoads]] call zmm_fnc_misc_logMsg;
 
 // *** Ambient Zone - EXIT ***
 // This zone doesn't need extra locations as it's just a filler for garrison/patrols.

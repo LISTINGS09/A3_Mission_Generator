@@ -17,7 +17,7 @@ if (_tries > 5 || count _spawnArray == 0 || count _targetPos == 0) exitWith {
 	["WARNING", format["spawnGroup - Exiting: %1 %2 %3", _tries, _spawnArray, _targetPos]] call zmm_fnc_misc_logMsg
 };
 
-["DEBUG", format["%1 - qrf_spawnGroup - Creating - %2 [%3] Attempt:%4", _zoneID, _startClass, _side, _tries]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - qrf_spawnGroup - Creating - %2 [%3] Attempt:%4", _zoneID, _startClass, _side, _tries]] call zmm_fnc_misc_logMsg;
 
 private _unitClass = _startClass;
 private _mainGrp = grpNull;
@@ -34,6 +34,7 @@ private _customInit = "";
 	};
 } forEach _spawnArray;
 
+// TODO: Handle Single spawnArray
 private _startingPos = selectRandom _spawnArray;
 _startingPos set [2,0];
 private _enemyMen = missionNamespace getVariable [format["ZMM_%1_Man", _side], [(["O_Soldier_F","B_Soldier_F","I_Soldier_F"] select (_side call BIS_fnc_sideID))]];
@@ -45,11 +46,17 @@ if ( isMultiplayer && {allPlayers findIf { alive _x && _x distance2D _startingPo
 };
 
 private _id = missionNamespace getVariable [format["ZQR_%1_Wave", _zoneID], 0];
-private _num = (missionNamespace getVariable [format["ZQR_%1_Count", _zoneID], 0]) + 1;	
-missionNamespace setVariable [format["ZQR_%1_Count", _zoneID], _num];
+private _gid = "ERROR";
 
-private _gid = format["W%1_G%2", _id, _num];
-if (_UPSMkr != "") then { _gid = format["Z%1_%2", _zoneID, _gid] };
+if (_UPSMkr isEqualTo "") then { 
+	private _countQRF = (missionNamespace getVariable [format["ZQR_%1_Count", _zoneID], 0]) + 1;	
+	missionNamespace setVariable [format["ZQR_%1_Count", _zoneID], _countQRF];
+	_gid = format["QRF%1_W%2_G%3", if (_zoneID > 1) then { format["_Z%1",_zoneID] } else { "" }, _id, _countQRF] 
+} else { 
+	private _countZGR = (missionNamespace getVariable [format["ZGR_%1_Count", _zoneID], 0]) + 1;	
+	missionNamespace setVariable [format["ZGR_%1_Count", _zoneID], _countZGR];
+	_gid = format["Z%1_%2_%3", _zoneID, _id, _countZGR] 
+};
 
 // If _unitClass is array, extract the custom init.
 // if (_unitClass isEqualType []) then { _unitClass params ["_unitClass","_customInit"] }; // Does this overwrite class correctly??
@@ -78,7 +85,7 @@ if (_unitClass isEqualType "") then {
 	_grpVeh setDir _dir;
 	
 	_isArmed = [_grpVeh] call zmm_fnc_misc_isArmed;
-	private _fillVeh = if (_vehType in ["ship","air"] || !_isArmed || random 1 > 0.6) then { true } else { false };
+	private _fillVeh = if (_vehType in ["ship","air"] || !_isArmed || ( _UPSMkr isEqualTo "" && random 1 > 0.6)) then { true } else { false };
 					
 	if (_vehType == "air") then {
 		//_grpVeh setVelocity ((vectorNormalized (_targetPos vectorDiff _startingPos)) vectorMultiply 100);
@@ -88,13 +95,12 @@ if (_unitClass isEqualType "") then {
 	
 	([_grpVeh, _side, _fillVeh] call zmm_fnc_qrf_spawnCrew) params ["_crewGrp","_cargoGrps"];
 	_mainGrp = _crewGrp;
-	_mainGrp setGroupIdGlobal [format["QRF_%1", _gid]];
 	
 	["DEBUG", format["%1 - spawnGroup %2%3%4", _gid, _unitClass, if (_fillVeh) then { " with inf" } else {""}, _startingPos]] call zmm_fnc_misc_logMsg;
 	// Leave group as main if its unarmed, otherwise split them into a infantry group
 	if _fillVeh then {
 		{ 
-			_x setGroupIdGlobal [format["QRF_%1_INF%3", _gid, _forEachIndex]];
+			_x setGroupIdGlobal [format["%1_INF%2", _gid, _forEachIndex + 1]];
 			_x addVehicle _grpVeh;
 			_wp = _x addWaypoint [_targetPos, 50];
 			_wp setWaypointType "GUARD";
@@ -107,7 +113,6 @@ if (_unitClass isEqualType "") then {
 	["DEBUG", format["%1 - spawnGroup %2", _gid, _unitClass]] call zmm_fnc_misc_logMsg;
 	_mainGrp = [_startingPos, _side, _unitClass] call BIS_fnc_spawnGroup;
 	_mainGrp deleteGroupWhenEmpty true;
-	_mainGrp setGroupIdGlobal [format["QRF_%1", _gid]];
 	{ _x addCuratorEditableObjects [units _mainGrp] } forEach allCurators;
 		
 	_vehArray = (units _mainGrp apply { assignedVehicle _x }) - [objNull];
@@ -121,6 +126,8 @@ if (_unitClass isEqualType "") then {
 		{ _x addCuratorEditableObjects [[_grpVeh]] } forEach allCurators;
 	};
 };
+
+_mainGrp setGroupIdGlobal [_gid];
 
 if (!isNull _grpVeh && (_vehType == "air" || (random 1 > 0.2 && _isArmed))) then { _grpVeh setVehicleLock "LOCKEDPLAYER" };
 
@@ -364,3 +371,5 @@ switch (toLower _vehType) do {
 		};
 	};
 };
+
+true

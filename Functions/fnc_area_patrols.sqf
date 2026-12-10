@@ -81,7 +81,7 @@ private _roads = (_centre nearRoads ((getMarkerSize _mkrSm select 0) max 300)) s
 private _spawnArr = if (count _roads > 0) then { _roads apply { position _x } } else { [_centre] };
 private _lastPos = [];
 
-["DEBUG", format["Zone%1 - Area Patrols (%2 level: %8):%3%4%5%6%7", 
+["DEBUG", format["Zone %1 - Area Patrols (%2 level: %8):%3%4%5%6%7", 
 	_zoneID,
 	_locType,
 	if (_infantryGroups > 0) then { " I:" + str _infantryGroups + " (" + str _unitCount + ")" } else { "" },

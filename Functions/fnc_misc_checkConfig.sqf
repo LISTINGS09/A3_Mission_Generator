@@ -1,33 +1,50 @@
 // zmm_fnc_misc_checkConfig
 params [["_side", EAST]];
 
-private _toCheck = [];
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Truck",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Light",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Medium",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Heavy",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Air",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_CasP",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_CasH",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Cas",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Boat",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Convoy",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Static",_side],[]]);
-_toCheck pushBack (missionNamespace getVariable [format["ZMM_%1_Util",_side],[]]);
+private _configs = ["Man","Man_SF","Truck","Light","Medium","Heavy","Air","Para","CasP","CasH","Cas","Boat","Static","Util"];
 
-// Check Vehicles
 {
-	{
-		_x params [["_obj",""],["_init",""]];
-		
-		if (_obj isEqualType "") then {
-			if !(isClass (configFile >> "CfgVehicles" >> _obj)) then { ["ERROR", format["Invalid Unit: %1", _obj]] call zmm_fnc_misc_logMsg };
-		} else {
-			if !(isClass _obj) then { ["ERROR", format["Invalid Config: %1", _obj]] call zmm_fnc_misc_logMsg };
-		};
-	} forEach _x;
-} forEach _toCheck;
+	private _varName = format ["ZMM_%1_%2", _side, _x];
+	private _config = missionNamespace getVariable [_varName, []];
+	private _clean = [];
 
-// Check Units
-private _unitArray = missionNamespace getVariable [format["ZMM_%1_Man", _side], []];
-{ if !(isClass (configFile >> "CfgVehicles" >> _x)) then { ["ERROR", format["Invalid %2 Unit: %1", _x, _side]] call zmm_fnc_misc_logMsg } } forEach _unitArray;
+	if (_x in ["Man","Man_SF"]) then {
+		if (count _config > 1 && {(_config # 0) isEqualType ""} && {(_config # 1) isEqualType 0}) then {
+			for "_i" from 0 to (count _config - 1) step 2 do {
+				if (_i + 1 >= count _config) exitWith {
+					["ERROR", format ["%1: Incomplete weighted entry", _varName]] call zmm_fnc_misc_logMsg;
+				};
+				private _class = _config # _i;
+				private _weight = _config # (_i + 1);
+				if (_class isEqualType "" && {_weight isEqualType 0} && {isClass (configFile >> "CfgVehicles" >> _class)}) then {
+					_clean append [_class, _weight];
+				} else {
+					["ERROR", format ["%1: Invalid Unit: %2", _varName, _class]] call zmm_fnc_misc_logMsg;
+				};
+			};
+		} else {
+			{
+				if (_x isEqualType "" && {isClass (configFile >> "CfgVehicles" >> _x)}) then {
+					_clean pushBack _x;
+				} else {
+					["ERROR", format ["%1: Invalid Unit: %2", _varName, _x]] call zmm_fnc_misc_logMsg;
+				};
+			} forEach _config;
+		};
+	} else {
+		{
+			private _obj = if (_x isEqualType []) then {_x param [0, ""]} else {_x};
+			private _valid = if (_obj isEqualType "") then {isClass (configFile >> "CfgVehicles" >> _obj)} else {isClass _obj};
+
+			if (_valid) then {
+				_clean pushBack _x;
+			} else {
+				["ERROR", format ["%1: Invalid Config: %2", _varName, _obj]] call zmm_fnc_misc_logMsg;
+			};
+		} forEach _config;
+	};
+
+	if (count _clean > 0) then { missionNamespace setVariable [_varName, _clean, true]; };
+} forEach _configs;
+
+//["scripts\ZMM\Functions\fnc_misc_unitGlossary.sqf"] remoteExec ["execVM", 0];

@@ -40,8 +40,12 @@ private _ZMMtext = format["<font size='18' color='#80FF00'>Intel for %1 (ID#%2)<
 			if (_doIED) then { "<br/>The enemy is known to be using IEDs with motion detector triggers - Slow movement will not set them off.<br/>" } else { "" }
 		];
 
-[player,["intelZMM","Location Intel"]] remoteExec ["createDiarySubject"];
-[player,["intelZMM",[format["Intel - %1",_location], _ZMMtext]]] remoteExec ["createDiaryRecord"];
+player createDiarySubject ["intelZMM","Location Intel"];
+
+// Remove previous record if this script has already run.
+if (!isNil "DiaryRecord_ZoneInfo") then { player removeDiaryRecord ["ZeuAdmin", DiaryRecord_ZoneInfo]; };
+DiaryRecord_ZoneInfo = player createDiaryRecord [ "intelZMM", [format["Intel - %1", _location], _ZMMtext] ];
+
 
 // Admin Menu for Zones - Check if player is authorised admin (or 2600K) ;)
 

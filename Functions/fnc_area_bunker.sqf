@@ -6,7 +6,7 @@ params [
 	["_centre", (missionNamespace getVariable [ format[ "ZMM_%1_Location", _this#0], [0,0,0]])]
 ];
 
-if (_centre isEqualTo [0,0,0]) exitWith { ["ERROR", format["Zone%1 - Invalid bunker location: %1 (%2)", _zoneID, _centre]] call zmm_fnc_misc_logMsg; false };
+if (_centre isEqualTo [0,0,0]) exitWith { ["ERROR", format["Zone %1 - Invalid bunker location: %1 (%2)", _zoneID, _centre]] call zmm_fnc_misc_logMsg; false };
 
 private _side = missionNamespace getVariable [format["ZMM_%1_EnemySide", _zoneID], EAST];
 private _locations = missionNamespace getVariable [ format[ "ZMM_%1_BunkerLocations", _zoneID ], []];
@@ -718,7 +718,7 @@ private _buildingList = [
 	]
 ];
 
-["DEBUG", format["Zone%1 - Area Bunker - Creating: %2 in %4 positions (%3m)", _zoneID, _count, _radius, count _locations]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Area Bunker - Creating: %2 in %4 positions (%3m)", _zoneID, _count, _radius, count _locations]] call zmm_fnc_misc_logMsg;
 
 for "_i" from 1 to _count do {
 	private _pos = [];
@@ -740,7 +740,7 @@ for "_i" from 1 to _count do {
 	_bID = floor random count _buildingList;
 	(_buildingList#_bID) params ["_icon", "_buildingObjects"];
 	
-	["DEBUG", format["Zone%1 - Creating Site: %2 (%3)", _zoneID, _bID, _icon]] call zmm_fnc_misc_logMsg;
+	["DEBUG", format["Zone %1 - Creating Site: %2 (%3)", _zoneID, _bID, _icon]] call zmm_fnc_misc_logMsg;
 
 	{
 		_x params ["_type", ["_class",""], ["_rel",[0,0,0]], ["_dir", 0], ["_flat", true]];
@@ -753,7 +753,7 @@ for "_i" from 1 to _count do {
 	for "_j" from 0 to (1 + random 3) do { _grpArr pushBack (selectRandom _enemyMen) };
 
 	private _tempGrp = [_key getPos [15, random 360], _side, _grpArr] call BIS_fnc_spawnGroup;
-	_tempGrp setGroupIdGlobal [format["ZMM_Z%1_G%2_BUNKER", _zoneID, _i]];
+	_tempGrp setGroupIdGlobal [format["Z%1_G%2_BUNKER", _zoneID, _i]];
 	[_tempGrp, getPos _key] call BIS_fnc_taskDefend;
 	_tempGrp deleteGroupWhenEmpty true;
 	_tempGrp enableDynamicSimulation true;

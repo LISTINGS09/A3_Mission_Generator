@@ -1,6 +1,6 @@
 // Start ZMM by running:
 // [] execVM "scripts\ZMM\zmm_init.sqf";
-ZMM_Version = 4.81;
+ZMM_Version = 4.82;
 ZMM_FolderLocation = "scripts\ZMM"; // No '\' at end!
 ZMM_Debug = !isMultiplayer || (missionNamespace getVariable ["f_param_debugMode",0] == 1);
 // ZZM_Template = "vanilla"; // Force Template
@@ -159,6 +159,8 @@ if isServer then {
 		,["zmm_fnc_misc_isArmed", "Functions\fnc_misc_isArmed.sqf"]
 		,["zmm_fnc_misc_checkConfig", "Functions\fnc_misc_checkConfig.sqf"]
 		,["zmm_fnc_misc_findEnemySide", "Functions\fnc_misc_findEnemySide.sqf"]
+		,["zmm_fnc_qrf_singleSpawn", "Functions\fnc_qrf_singleSpawn.sqf"]
+		,["zmm_fnc_qrf_waveLoop", "Functions\fnc_qrf_waveLoop.sqf"]
 		
 	];
 	

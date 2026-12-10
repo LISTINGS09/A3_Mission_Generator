@@ -50,10 +50,10 @@ private _milBlds = nearestObjects [_centre, _milPrimary, 500];
 } forEach _milBlds;
 
 if (count _buildingArr isEqualTo 0) exitWith {
-	["DEBUG", format["Zone%1 - Area Military - No buildings found in zone", _zoneID]] call zmm_fnc_misc_logMsg;
+	["DEBUG", format["Zone %1 - Area Military - No buildings found in zone", _zoneID]] call zmm_fnc_misc_logMsg;
 };
 
-["DEBUG", format["Zone%1 - Area Military - Creating: %2 units (%3 buildings) for %4", _zoneID, _enemyCount, count _buildingArr, _side]] call zmm_fnc_misc_logMsg;
+["DEBUG", format["Zone %1 - Area Military - Creating: %2 units (%3 buildings) for %4", _zoneID, _enemyCount, count _buildingArr, _side]] call zmm_fnc_misc_logMsg;
 
 private _milLocs = [];
 
